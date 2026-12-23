@@ -1,0 +1,32 @@
+{
+  "name": "NEON NAV v62",
+  "short_name": "NEON NAV",
+  "description": "NEON NAV v59: all-route map overview, glowing route selection, adjustable deduplication, safe high-count search and persistent road-graph cache",
+  "lang": "ja",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#151d27",
+  "theme_color": "#151d27",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
