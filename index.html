@@ -8,7 +8,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>NEON NAV — v64 / Disk-backed Large PBF Processing</title>
+<title>NEON NAV — v65 / Verified Workers + Adaptive Streaming</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" onerror="this.onerror=null;this.removeAttribute('integrity');this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'">
 <style>
 :root{color-scheme:dark;--bg:#07101e;--panel:#12213a;--line:#355276;--text:#eff7ff;--muted:#a9bfd9;--mint:#24f0bd;--orange:#ffad45;--blue:#5aaeff;--violet:#aa91ff;--red:#ff6685}
@@ -253,7 +253,7 @@ body:not(.show-details) .perf-toggle,body:not(.show-details) #hardwareStatus{dis
 </style>
 <script>
 if("serviceWorker" in navigator && (location.protocol === "https:" || (location.hostname === "localhost" || location.hostname === "127.0.0.1"))) {
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=64",{updateViaCache:"none"}).catch(err=>console.info("NEON NAV offline shell not installed",err)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=65",{updateViaCache:"none"}).catch(err=>console.info("NEON NAV offline shell not installed",err)));
 }
 </script>
 
@@ -381,7 +381,7 @@ body[data-graphics-profile="eco"] .ranked-route,body[data-graphics-profile="eco"
   <div class="startup-pbf-actions"><button id="startupPbfSkip" type="button" class="ghost">今回は読み込まない</button><button id="startupPbfLoad" type="button" class="primary">読み込む</button></div>
  </div>
 </dialog>
-<header><div class="logo">✦</div><div><h1>NEON NAV</h1><div class="sub">ふたつの探索が出会うまで、道路とフェリー航路の枝がにょきにょき伸びる</div></div><button id="sidebarToggle" type="button" aria-expanded="true" aria-controls="sidePanel" title="左パネルを開閉">☰ パネル</button><button id="uiDetailsToggle" type="button" aria-expanded="false" title="詳細な設定・診断情報を表示">＋ 詳細設定</button><div class="game-hud" id="gameHud"><span class="game-level" id="gameLevel">LV 1</span><span class="game-xp-track"><i id="gameXpBar"></i></span><span id="gameXp">0 XP</span><span class="game-achievement" id="gameAchievements" title="解除した実績">🏆 0</span><span id="gameDailyQuest" class="game-daily-quest" title="今日のルート収集目標">🎯 今日 0/3</span></div><div class="top-chip">● NEON NAV v64</div></header>
+<header><div class="logo">✦</div><div><h1>NEON NAV</h1><div class="sub">ふたつの探索が出会うまで、道路とフェリー航路の枝がにょきにょき伸びる</div></div><button id="sidebarToggle" type="button" aria-expanded="true" aria-controls="sidePanel" title="左パネルを開閉">☰ パネル</button><button id="uiDetailsToggle" type="button" aria-expanded="false" title="詳細な設定・診断情報を表示">＋ 詳細設定</button><div class="game-hud" id="gameHud"><span class="game-level" id="gameLevel">LV 1</span><span class="game-xp-track"><i id="gameXpBar"></i></span><span id="gameXp">0 XP</span><span class="game-achievement" id="gameAchievements" title="解除した実績">🏆 0</span><span id="gameDailyQuest" class="game-daily-quest" title="今日のルート収集目標">🎯 今日 0/3</span></div><div class="top-chip">● NEON NAV v65</div></header>
 <main id="appMain">
 <section class="panel" id="sidePanel">
  <div class="head">場所を検索・設定</div>
@@ -453,7 +453,7 @@ body[data-graphics-profile="eco"] .ranked-route,body[data-graphics-profile="eco"
   </details>
  <div class="note">FirefoxのmozPressure／mozInputSource警告はLeaflet 1.xの互換処理による非推奨警告で、道路データ取得エラーとは別です。通常は地図操作を止めません。<br>地図：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors（ODbL）</a><br>HOT地図：<a href="https://www.hotosm.org/" target="_blank" rel="noopener noreferrer">Humanitarian OpenStreetMap Team</a>（OpenStreetMap France配信）<br>地図ライブラリ：<a href="https://leafletjs.com/" target="_blank" rel="noopener noreferrer">Leaflet 1.9.4（BSD-2-Clause）</a><br>地名検索：Nominatim ／ 道路・フェリー航路：Overpass API（読み取り用）<br>自動取得：出発地・目的地と探索枝の周辺を約0.15度（従来比1.5倍）の道路タイルに分けて取得します。大量取得に適さないOSM編集APIは使用せず、読み取り用Overpass APIを低頻度・直列で利用します。取得結果はIndexedDBへキャッシュし、次回以降は保存データを優先して再利用します。PBFファイルの手動追加も可能ですが、通常の自動取得では不要です。<br>データ形式：Overpass APIから道路way・フェリーroute relation・参照ノードをまとめて取得します。フェリーroute relationのメンバーway・座標も同じ応答内で取得し、別の大量取得API呼び出しを避けます。PBFを手動追加した場合のみ、Web Workerでosmixを読み込みます。<br>探索計算：ブラウザ内の双方向Dijkstra法と、複数CPU Workerでの上位経路計算（Workerが使えない場合はメインスレッドの分割処理へ自動フォールバック）。Windows優先モードでは探索を短い時間単位に分割し、枝アニメーションを低fps・低解像度・粒子なしで描画してほかのアプリにCPU時間を譲ります。ブラウザからWindowsのプロセス優先度そのものは変更しません。外部ルート計算APIは使いません。探索枝は1.5倍（0.125°→0.1875°）に拡大済みの地理チャンク単位でIndexedDBへ保存し、表示範囲だけ専用Canvasへ描画します。見つかった異なるルートは形状・検索日時・検索所要時間・任意名をIndexedDBのルートライブラリへ保存し、クリックで再表示できます。Canvasは画面サイズのピクセル寸法を明示し、Firefoxでも0×0に縮まないようにしています。画面外の枝は座標・方向・開始時刻・成長時間を保持し、表示時に復元します。<br>自動取得にはインターネット接続とOverpass APIの応答が必要です。公開APIの混雑・利用制限・HTTP 502/503/504・CORS・オフライン時は自動取得できない場合があります。確定ルート表示を分離し、POST本文はCORS事前確認を増やしにくい形式で送信します。その場合はエラーを画面に表示します。ブラウザの保存容量やプライベートモードではキャッシュが保存されない場合があります。フェリーはOSMに登録された route=ferry の航路wayおよびferry route relationを対象にします。運航日・時刻表・欠航・乗船待ち・車両積載条件の最新確認は行いません。一般船舶の自由航行可能海域や海図上の危険物・水深・潮流を扱う航海ナビではありません。所要時間はOSMのmaxspeed（登録がある場合）・道路種別・徒歩速度・フェリーdurationから算出した幅のある推定です。ライブ交通量、信号待ち、リアルな速度変化、通行止め、時間帯規制、ターン制限は完全には反映されないため、到着時刻の保証ではありません。</div>
 </section>
-<div class="mapwrap"><div id="map"></div><div class="mapfailure" id="mapFailure" role="alert" aria-live="polite" hidden><button class="mapfailure-close" id="closeMapFailure" type="button" aria-label="エラー表示を閉じる" onclick="document.getElementById('mapFailure').hidden=true">閉じる ×</button><strong>地図を読み込めません</strong><span id="mapFailureText">地図タイルの取得に失敗しました。</span><div class="mapfailure-actions"><button id="retryMap" type="button" onclick="location.reload()">再読み込み</button></div></div><div class="mapbadge" id="mapBadge">NEON NAV v64 · READY · 地点を設定してください</div><div class="mapactions"><button id="mapTheme">地図切替</button><button id="zoomIn" aria-label="拡大">＋</button><button id="zoomOut" aria-label="縮小">－</button><button id="mapHome">⌂ 初期表示</button><button id="mapSaveButton" title="現在の地図位置とルートを保存">💾 保存</button></div><div class="mapnote" id="mapnote">地図をクリックして地点を配置 · 緑 S / オレンジ G · 画面内 0 枝 / 全保存 0 枝</div></div>
+<div class="mapwrap"><div id="map"></div><div class="mapfailure" id="mapFailure" role="alert" aria-live="polite" hidden><button class="mapfailure-close" id="closeMapFailure" type="button" aria-label="エラー表示を閉じる" onclick="document.getElementById('mapFailure').hidden=true">閉じる ×</button><strong>地図を読み込めません</strong><span id="mapFailureText">地図タイルの取得に失敗しました。</span><div class="mapfailure-actions"><button id="retryMap" type="button" onclick="location.reload()">再読み込み</button></div></div><div class="mapbadge" id="mapBadge">NEON NAV v65 · READY · 地点を設定してください</div><div class="mapactions"><button id="mapTheme">地図切替</button><button id="zoomIn" aria-label="拡大">＋</button><button id="zoomOut" aria-label="縮小">－</button><button id="mapHome">⌂ 初期表示</button><button id="mapSaveButton" title="現在の地図位置とルートを保存">💾 保存</button></div><div class="mapnote" id="mapnote">地図をクリックして地点を配置 · 緑 S / オレンジ G · 画面内 0 枝 / 全保存 0 枝</div></div>
 </main>
 
 <section class="public-licenses" aria-label="著作権とライセンス">
@@ -469,7 +469,7 @@ body[data-graphics-profile="eco"] .ranked-route,body[data-graphics-profile="eco"
    <p class="public-license-small">OSM由来データはODbL 1.0です。Nominatim・Overpass・地図タイルの各公開サーバーには別個の利用ポリシー・容量制限があります。詳細はパッケージ内の THIRD_PARTY_NOTICES.md を確認してください。</p>
   </div>
  </details>
- <div class="public-license-copy">NEON NAV v64 · © 2026 NEON NAV Project · <a href="./THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer">第三者ライセンス一覧</a></div>
+ <div class="public-license-copy">NEON NAV v65 · © 2026 NEON NAV Project · <a href="./THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer">第三者ライセンス一覧</a></div>
 </section>
 
 <script>
@@ -1262,7 +1262,7 @@ async function loadLeaflet(){
  // dynamic-import/CSP failure and streams the selected File instead of allocating
  // a second full-size ArrayBuffer on the main thread.
  function localGraphSafetyLimits(){
-  // PBF node coordinates are staged in IndexedDB by v64's worker, so the old
+  // PBF node coordinates are staged in IndexedDB by v65's worker, so the old
   // fixed 1.2M in-memory node ceiling is removed. The final routing graph still
   // needs RAM; keep an adaptive edge budget to protect the browser tab.
   const memory=Math.max(2,Math.min(16,Number(navigator.deviceMemory)||4));
@@ -1272,9 +1272,19 @@ async function loadLeaflet(){
  let pbfTaskCounter=0;
  const yieldToBrowser=()=>new Promise(resolve=>setTimeout(resolve,0));
  function createPbfWorker(){
-  const url=new URL("./pbf-worker.js?v=64",document.baseURI);
-  const worker=new Worker(url,{type:"module",name:"NEON-NAV-streaming-PBF-parser-v64"});
-  return {worker,url:null};
+  const url=new URL("./pbf-worker.js?v=65&build=20261224a",document.baseURI);
+  const worker=new Worker(url,{type:"module",name:"NEON-NAV-streaming-PBF-parser-v65"});
+  let timer=null;
+  const ready=new Promise((resolve,reject)=>{
+   let settled=false;
+   const finish=(fn,value)=>{if(settled)return;settled=true;if(timer)clearTimeout(timer);worker.removeEventListener("message",onMessage);worker.removeEventListener("error",onError);fn(value);};
+   const onMessage=event=>{const data=event.data||{};if(data.type!=="worker-ready")return;const version=Number(data.parserVersion)||0;if(version!==65||data.buildId!=="neon-pbf-worker-20261224a"){finish(reject,new Error(`古いPBF Workerまたは別ビルドを検出しました（受信 v${version} / build ${String(data.buildId||"不明")}）。解析を開始せず停止しました。index.html・pbf-worker.js・sw.jsを同時に公開してください。`));return;}finish(resolve,data);};
+   const onError=event=>finish(reject,new Error("PBF Workerの起動に失敗しました。pbf-worker.jsの公開状態を確認してください。"+(event.message?` · ${event.message}`:"")));
+   worker.addEventListener("message",onMessage);worker.addEventListener("error",onError,{once:true});
+   timer=setTimeout(()=>finish(reject,new Error("PBF Workerの起動確認がタイムアウトしました。古いWorkerまたは公開ファイルの混在が疑われます。")),8000);
+  });
+  worker.__neonReady=ready;
+  return {worker,ready,url:url.href};
  }
  const JAPAN_FILE_LABELS=[
   {name:"北海道",keys:["01_北海道","hokkaido","北海道"]},
@@ -1357,6 +1367,7 @@ async function loadLeaflet(){
  // Do not scan/parse saved PBF files on startup unless the user accepts the prompt.
  async function parsePbfFile(file,worker,bbox,corridor,signal,fileIndex,totalFiles,onWaysChunk=null){
   if(signal?.aborted)throw new DOMException("中止しました","AbortError");
+  if(worker?.__neonReady)await worker.__neonReady;
   const taskId=++pbfTaskCounter,label=localFileLabel(file);
   status(`${label}を読み込み中 · ${file.name} · ブラウザ内でストリーム解析を開始…`);
   return await new Promise((resolve,reject)=>{
@@ -1367,8 +1378,8 @@ async function loadLeaflet(){
    const onMessage=e=>{
     const d=e.data||{};if(d.taskId!==taskId)return;
     if(d.phase==="header"){
-     if(Number(d.parserVersion)!==64){finish(reject,new Error(`古いPBF Workerを検出しました（受信 v${Number(d.parserVersion)||0} / 必要 v64）。index.html・pbf-worker.js・sw.jsを同時に公開し、Service Workerを更新してください。`));return;}
-     workerVersionSeen=true;status(`${label}を読み込み中 · PBFヘッダー確認 · Worker v64 · 1パス解析モード · ${file.name}`);if(acquisition){acquisition.stage=`${file.name} · PBFヘッダー確認`;acquisition.localPart=.03;paintAcquisition();}}
+     if(Number(d.parserVersion)!==65){finish(reject,new Error(`古いPBF Workerを検出しました（受信 v${Number(d.parserVersion)||0} / 必要 v65）。index.html・pbf-worker.js・sw.jsを同時に公開し、Service Workerを更新してください。`));return;}
+     workerVersionSeen=true;status(`${label}を読み込み中 · PBFヘッダー確認 · Worker v65 · 1パス解析モード · ${file.name}`);if(acquisition){acquisition.stage=`${file.name} · PBFヘッダー確認`;acquisition.localPart=.03;paintAcquisition();}}
     else if(d.phase==="first-way"){status(`${label} · 初期ノード索引完了。道路wayをチャンク化し、段階的にグラフ化しています…`);if(acquisition){acquisition.stage=`${file.name} · 初期チャンク確定・道路way抽出`;acquisition.localPart=Math.max(Number(acquisition.localPart)||.05,.36);paintAcquisition();}}
     else if(d.phase==="ways-staged"){status(`${label} · 道路wayを一時DBへ段階保存 ${Number(d.staged||0).toLocaleString()} 件候補 / ${Number(d.seen||0).toLocaleString()} 件走査`);}
     else if(d.phase==="compat-rescan"){status(`${label} · PBF内のノード/way順序が標準と異なるため、互換再走査を実行中…`);}
@@ -1389,16 +1400,16 @@ async function loadLeaflet(){
     }
     else if(d.phase==="nodes-needed")status(`${label}を読み込み中 · 道路座標を照合（${Number(d.found||0).toLocaleString()} / ${Number(d.needed||0).toLocaleString()}点）`);
     else if(d.phase==="error")chunkQueue.then(()=>{
-     if(!workerVersionSeen||Number(d.parserVersion)!==64){finish(reject,new Error(`古いPBF Workerまたはキャッシュ混在を検出しました（受信 v${Number(d.parserVersion)||0} / 必要 v64）。index.html・pbf-worker.js・sw.jsの3ファイルを同時に公開し、Service Workerを更新してください。元エラー：${d.error||"不明"}`));return;}
+     if(!workerVersionSeen||Number(d.parserVersion)!==65){finish(reject,new Error(`古いPBF Workerまたはキャッシュ混在を検出しました（受信 v${Number(d.parserVersion)||0} / 必要 v65）。index.html・pbf-worker.js・sw.jsの3ファイルを同時に公開し、Service Workerを更新してください。元エラー：${d.error||"不明"}`));return;}
      finish(reject,new Error(`${label}（${file.name}）の解析に失敗：${d.error}${d.hint?"\n"+d.hint:""}`));
     });
     else if(d.phase==="done")chunkQueue.then(()=>{
-     if(!workerVersionSeen||Number(d.diagnostics?.parserVersion)!==64){finish(reject,new Error("PBF Workerのバージョンを確認できません。公開先のファイルが混在しています。index.html・pbf-worker.js・sw.jsを同時に更新してください。"));return;}
+     if(!workerVersionSeen||Number(d.diagnostics?.parserVersion)!==65){finish(reject,new Error("PBF Workerのバージョンを確認できません。公開先のファイルが混在しています。index.html・pbf-worker.js・sw.jsを同時に更新してください。"));return;}
      finish(resolve,d);
     });
    };
    worker.addEventListener("message",onMessage);worker.addEventListener("error",onError,{once:true});signal?.addEventListener("abort",onAbort,{once:true});
-   try{worker.postMessage({taskId,file,fileName:file.name,displayName:label,bbox,corridor,parserVersion:64});}catch(err){finish(reject,new Error("選択したファイルをWorkerへ渡せません："+(err?.message||String(err))));}
+   try{worker.postMessage({taskId,file,fileName:file.name,displayName:label,bbox,corridor,parserVersion:65});}catch(err){finish(reject,new Error("選択したファイルをWorkerへ渡せません："+(err?.message||String(err))));}
   });
  }
  function mergeRoadNetworks(target,source){
@@ -2005,7 +2016,7 @@ ${err?.message||String(err)}`);
     const consumeWays=async(ways)=>{
      // The worker may replay ways once for non-standard PBF entity ordering.
      // Accept a repeated way only when its resolved geometry has improved.
-     const buildBatchSize=48,source=ways||[];
+     const buildBatchSize=72,source=ways||[];
      for(let offset=0;offset<source.length;offset+=buildBatchSize){
       if(signal?.aborted)throw new DOMException("中止しました","AbortError");
       const unique=[];
@@ -2036,7 +2047,7 @@ ${err?.message||String(err)}`);
     }else{
      const parseBBox=expandLocalPbfCacheBounds(bbox,1.12);
      let cacheChunkCount=0,parsed=null,activeCorridor={...basePbfCorridor},chunkWriter=null;
-     // v64 streams corridor nodes into temporary IndexedDB batches. It no longer
+     // v65 streams corridor nodes into temporary IndexedDB batches. It no longer
      // narrows the route corridor to satisfy an arbitrary 1.2M-node RAM limit.
      cacheSaved=true;
      const widthKey=Math.round(activeCorridor.widthMeters/250)*250;
@@ -2054,7 +2065,7 @@ ${err?.message||String(err)}`);
       throw parseError;
      }
      parsedInfo={...parsed,corridorWidthMeters:activeCorridor.widthMeters};totalWayCount+=parsed.wayCount||0;totalNodeCount+=parsed.nodeCount||0;
-     try{if(cacheSaved)await writeParsedPbfMeta({key:cacheKey,fileId,bbox:parseBBox,corridorPathKey:pbfPathKey,corridor:{start:activeCorridor.start.slice(),end:activeCorridor.end.slice(),widthMeters:activeCorridor.widthMeters},corridorWidthMeters:activeCorridor.widthMeters,chunkCount:cacheChunkCount,wayCount:parsed.wayCount||0,nodeCount:parsed.nodeCount||0,pbfBbox:parsed.pbfBbox||null,skippedByHeader:!!parsed.skippedByHeader,fileName:file.name,parserVersion:64});else await deleteParsedPbfCache(cacheKey);}
+     try{if(cacheSaved)await writeParsedPbfMeta({key:cacheKey,fileId,bbox:parseBBox,corridorPathKey:pbfPathKey,corridor:{start:activeCorridor.start.slice(),end:activeCorridor.end.slice(),widthMeters:activeCorridor.widthMeters},corridorWidthMeters:activeCorridor.widthMeters,chunkCount:cacheChunkCount,wayCount:parsed.wayCount||0,nodeCount:parsed.nodeCount||0,pbfBbox:parsed.pbfBbox||null,skippedByHeader:!!parsed.skippedByHeader,fileName:file.name,parserVersion:65});else await deleteParsedPbfCache(cacheKey);}
      catch(err){cacheSaved=false;await deleteParsedPbfCache(cacheKey);console.warn("NEON NAV parsed PBF metadata",err);}
      if(cacheSaved)status(`${localFileLabel(file)} · 初回解析完了 · ${parsed.wayCount.toLocaleString()}道路way · 検索帯 ${(activeCorridor.widthMeters/1000).toFixed(1)} km を保存。次回は前回の解析帯に含まれるルートも再解析しません。`);
      else status(`${localFileLabel(file)} · 解析は完了しましたが、保存容量不足で解析キャッシュを保存できませんでした。`);
@@ -2544,15 +2555,15 @@ ${err?.message||String(err)}`);
   const memorySafeWorkers=Math.max(1,Math.floor(workerMemoryBudget/Math.max(1,estimatedWorkerBytes)));
   const workerCap=(lowLoad||cloneBytes>48*1024*1024||deviceMemory<=4)?1:(highPerf?3:2);
   const workerCount=Math.max(1,Math.min(workerCap,Math.max(1,cores-(lowLoad?0:1)),memorySafeWorkers));run.lastRouteWorkerCount=workerCount;
-  const routeWorkerUrl=new URL("./route-worker.js?v=64",document.baseURI);
+  const routeWorkerUrl=new URL("./route-worker.js?v=65&build=20261224a",document.baseURI);
   const workers=[];
   try{
-   for(let i=0;i<workerCount;i++){const w=new Worker(routeWorkerUrl,{name:"NEON-NAV-KSP-v64-"+(i+1)});workers.push(w);run.routeWorkers.add(w);}
+   for(let i=0;i<workerCount;i++){const w=new Worker(routeWorkerUrl,{name:"NEON-NAV-KSP-v65-"+(i+1)});workers.push(w);run.routeWorkers.add(w);}
    run.routeCalcAbort=()=>{run.routeCalcToken++;run.routeCalcReject?.(new DOMException("経路計算を中止しました。","AbortError"));for(const w of workers)try{w.terminate();}catch(e){}};
    await Promise.all(workers.map(w=>new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>reject(new Error("経路Workerの初期化がタイムアウトしました。")),15000);
     w.onerror=ev=>{clearTimeout(timer);reject(new Error(ev.message||"経路Workerエラー"));};
-    w.onmessage=ev=>{if(ev.data?.type==="ready"){clearTimeout(timer);if(Number(ev.data.version)!==64){reject(new Error(`古いルートWorkerを検出しました（受信 v${Number(ev.data.version)||0} / 必要 v64）。index.html・route-worker.js・sw.jsを同時に公開してください。`));return;}w.onmessage=null;w.onerror=null;resolve();}};
+    w.onmessage=ev=>{if(ev.data?.type==="ready"){clearTimeout(timer);if(Number(ev.data.version)!==65){reject(new Error(`古いルートWorkerを検出しました（受信 v${Number(ev.data.version)||0} / 必要 v65）。index.html・route-worker.js・sw.jsを同時に公開してください。`));return;}w.onmessage=null;w.onerror=null;resolve();}};
     const single=workers.length===1,o=single?offsets:offsets.slice(),t=single?to:to.slice(),ws=single?weights:weights.slice();
     w.postMessage({type:"init",offsets:o,to:t,weights:ws,sliceMs:lowLoad?2.5:4,yieldMs:lowLoad?12:4},[o.buffer,t.buffer,ws.buffer]);
    })));
@@ -3586,7 +3597,7 @@ ${err?.message||String(err)}`);
   assert(Math.abs(settledRes.best-8)<1e-8,"late shortcut updates a previously settled node and improves the route");
   return {passed,total};
  }
- $("selfTest").onclick=async()=>{try{const result=runSelfTests(),ksp=await runKShortestSelfTest();badge("SELF TEST PASSED · v64");status(`✅ 内部自己診断 合格：${result.passed}/${result.total} 基本項目 + K-shortest ${ksp.passed}項目（${ksp.engine} / 30本超ルート計算テスト合格）。双方向Dijkstra・一方通行・追加道路・25本超の経路列挙・重複排除を検査しました。`);}catch(e){badge("SELF TEST FAILED");status("❌ 内部自己診断失敗："+e.message);console.error("NEON NAV self test",e);}};
+ $("selfTest").onclick=async()=>{try{const result=runSelfTests(),ksp=await runKShortestSelfTest();badge("SELF TEST PASSED · v65");status(`✅ 内部自己診断 合格：${result.passed}/${result.total} 基本項目 + K-shortest ${ksp.passed}項目（${ksp.engine} / 30本超ルート計算テスト合格）。双方向Dijkstra・一方通行・追加道路・25本超の経路列挙・重複排除を検査しました。`);}catch(e){badge("SELF TEST FAILED");status("❌ 内部自己診断失敗："+e.message);console.error("NEON NAV self test",e);}};
  async function runKShortestSelfTest(){
   const edge=(from,to,weight,id)=>({from,to,weight,distance:weight,speed:1,speedLow:1,speedHigh:1,highway:"residential",name:"test",edgeId:id,segmentId:id});
   const previous=activeRun;let total=0,engines=[];
@@ -3629,13 +3640,13 @@ ${err?.message||String(err)}`);
   }finally{activeRun=previous;}
  }
 
- window.NEON_NAV_DIAGNOSTICS={version:"v64",makeLocalPbfCorridor,pbfCorridorPathKey,pbfCorridorContainsPoint,pbfCorridorCovers,readRouteLibraryPage,collapseSimilarRoutes,routeOverlapRatio,routeLengthSimilarity,routesAreNearDuplicate,routeSegmentKeys,routeOverviewSegmentKey,collectUniqueRouteSegments,routePairKey,libraryPairMatches,simplifyLibraryPoints,unlockRouteAchievements,ROUTE_ACHIEVEMENTS,openRouteLibraryDb,readAllSavedRoutes,renderRouteLibrary,readMapViews,renderMapViews,saveCurrentMapView,openMapView,runSelfTests,runKShortestSelfTest,buildRoadGraph,makeBidirectionalSearch,reconstruct,regionsNearPoint,gridRegionAtPoint,pointInRegion,getGeofabrikCatalog,regionFileMatches,regionOverlapsRouteCorridor,pointWithinRouteBBox,expandRouteCorridorForAlternatives,refreshCacheInfo,listCachedPbf,clearCachedPbf,readCachedRoadGraph,writeCachedRoadGraph,requestedRouteCount,routeSearchSafetyCap,routeSearchNodeBudget,fetchOverpassTile,fetchRoadTileSource,requestRoadJson,requestOverpassJson,classifyOverpassBody,extractRoadElements,hydrateFerryRelations,parseOsmDurationSeconds,getSelectedLocalPbfFiles,localFileLabel};
+ window.NEON_NAV_DIAGNOSTICS={version:"v65",makeLocalPbfCorridor,pbfCorridorPathKey,pbfCorridorContainsPoint,pbfCorridorCovers,readRouteLibraryPage,collapseSimilarRoutes,routeOverlapRatio,routeLengthSimilarity,routesAreNearDuplicate,routeSegmentKeys,routeOverviewSegmentKey,collectUniqueRouteSegments,routePairKey,libraryPairMatches,simplifyLibraryPoints,unlockRouteAchievements,ROUTE_ACHIEVEMENTS,openRouteLibraryDb,readAllSavedRoutes,renderRouteLibrary,readMapViews,renderMapViews,saveCurrentMapView,openMapView,runSelfTests,runKShortestSelfTest,buildRoadGraph,makeBidirectionalSearch,reconstruct,regionsNearPoint,gridRegionAtPoint,pointInRegion,getGeofabrikCatalog,regionFileMatches,regionOverlapsRouteCorridor,pointWithinRouteBBox,expandRouteCorridorForAlternatives,refreshCacheInfo,listCachedPbf,clearCachedPbf,readCachedRoadGraph,writeCachedRoadGraph,requestedRouteCount,routeSearchSafetyCap,routeSearchNodeBudget,fetchOverpassTile,fetchRoadTileSource,requestRoadJson,requestOverpassJson,classifyOverpassBody,extractRoadElements,hydrateFerryRelations,parseOsmDurationSeconds,getSelectedLocalPbfFiles,localFileLabel};
 
  setPickMode("start");restoreSharedRoute();setTimeout(()=>restoreLocalPbfFilesOnStartup().catch(()=>{}),220);let resizeQueued=false;const resize=()=>{if(resizeQueued)return;resizeQueued=true;requestAnimationFrame(()=>{resizeQueued=false;map.invalidateSize({pan:false,debounceMoveend:true});});};window.addEventListener("resize",resize,{passive:true});window.addEventListener("pageshow",resize);document.addEventListener("visibilitychange",()=>{if(!document.hidden)resize();});if(window.ResizeObserver){const ro=new ResizeObserver(resize);ro.observe($("map"));}requestAnimationFrame(()=>requestAnimationFrame(resize));setTimeout(resize,150);setTimeout(resize,650);
 })().catch(e=>{document.getElementById("mapFailure").hidden=false;document.getElementById("mapFailureText").textContent=e.message;document.getElementById("mapBadge").textContent="APP INIT ERROR";document.getElementById("status").textContent="起動エラー："+e.stack;});
 </script>
 
-<script id="neon-v64-ui-init">
+<script id="neon-v65-ui-init">
 (()=>{
  const body=document.body,button=document.getElementById('uiDetailsToggle');
  if(button){
@@ -3647,6 +3658,6 @@ ${err?.message||String(err)}`);
 })();
 </script>
 
-<!-- NEON NAV v64: all-route canvas overview, selected-route glow, adaptive/unlimited K-shortest with memory guard, persistent road-graph cache. -->
+<!-- NEON NAV v65: all-route canvas overview, selected-route glow, adaptive/unlimited K-shortest with memory guard, persistent road-graph cache. -->
 </body>
 </html>

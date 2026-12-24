@@ -1,4 +1,4 @@
-/* NEON NAV v64 — staged PBF + map tile pipeline.
+/* NEON NAV v65 — verified staged PBF + map tile pipeline.
  * The selected File is streamed inside a same-origin module worker. No full-file
  * ArrayBuffer copy is made on the main thread. Prefer the documented low-level
  * readOsmPbf() block reader plus blocksToJsonEntities() conversion; use the
@@ -250,7 +250,7 @@ function boundsAdd(bounds, lat, lon) {
 // Store corridor node coordinates in temporary IndexedDB instead of a giant
 // in-memory Map. There is no fixed 1.2M-node parser cap; actual browser storage
 // quota is the remaining physical limit. A Bloom filter keeps the way pass fast.
-const STAGE_DB_PREFIX = "neon-nav-pbf-stage-v64-";
+const STAGE_DB_PREFIX = "neon-nav-pbf-stage-v65-";
 function openNodeStageDb(name) {
   if (!self.indexedDB) throw new Error("このブラウザのWorkerからIndexedDBを利用できません。HTTPSの公開ページで開いてください。");
   return new Promise((resolve, reject) => {
@@ -343,7 +343,7 @@ self.onmessage = async event => {
   activeTaskId = taskId;
   activeLabel = label;
   try {
-    self.postMessage({ taskId, phase: "header", fileName, displayName: label, parserVersion: 64, parserMode: "single-pass-streaming" });
+    self.postMessage({ taskId, phase: "header", fileName, displayName: label, parserVersion: 65, parserMode: "single-pass-streaming" });
     await checkPbfHeader(file);
     const parser = await loadParser();
     let buffer = null;
@@ -366,7 +366,7 @@ self.onmessage = async event => {
     let wayBatch = [], candidateIds = new Set();
     let out = [], chunkIndex = 0;
     const keepTags = ["highway", "route", "access", "vehicle", "motor_vehicle", "motorcar", "foot", "pedestrian", "bicycle", "oneway", "oneway:vehicle", "junction", "oneway:foot", "name", "ref", "maxspeed", "duration", "operator", "ferry"];
-    const chunkSize = 160, ackWindow = 2, pending = [];
+    const chunkSize = 240, ackWindow = 2, pending = [];
 
     const flushNodeBatch = async () => {
       if (!nodeBatch.length) return;
@@ -382,7 +382,7 @@ self.onmessage = async event => {
       if (!out.length) return;
       const current = out; out = [];
       const ack = waitForChunkAck(taskId, chunkIndex);
-      self.postMessage({ taskId, phase: "ways-chunk", fileName, displayName: label, chunkIndex, ways: current, wayCount: outCount, parserVersion: 64, progressive: true });
+      self.postMessage({ taskId, phase: "ways-chunk", fileName, displayName: label, chunkIndex, ways: current, wayCount: outCount, parserVersion: 65, progressive: true });
       pending.push(ack); chunkIndex++;
       // Two chunks may be in flight: the main thread builds one graph batch
       // while this worker decodes/prepares the next one. Memory stays bounded.
@@ -422,8 +422,8 @@ self.onmessage = async event => {
       if (!Number.isSafeInteger(id)) return;
       wayBatch.push({ id, refs, tags });
       for (const ref of selectedRefs) candidateIds.add(ref);
-      if (wayBatch.length >= 128 || candidateIds.size >= 30000) await flushWayBatch();
-      if (waySeen % 50000 === 0) self.postMessage({ taskId, phase: "ways", seen: waySeen, kept: outCount, displayName: label, lateNodeCount, parserVersion: 64 });
+      if (wayBatch.length >= 192 || candidateIds.size >= 45000) await flushWayBatch();
+      if (waySeen % 50000 === 0) self.postMessage({ taskId, phase: "ways", seen: waySeen, kept: outCount, displayName: label, lateNodeCount, parserVersion: 65 });
     };
 
     // First pass: node coordinates are staged as small batches. Candidate ways
@@ -433,7 +433,7 @@ self.onmessage = async event => {
       headerBounds = headerBoundsOf(header);
       if (headerBounds && !boundsOverlap([minLon, minLat, maxLon, maxLat], headerBounds)) {
         skippedByHeader = true;
-        self.postMessage({ taskId, phase: "header-skip", fileName, displayName: label, pbfBbox: headerBounds, parserVersion: 64 });
+        self.postMessage({ taskId, phase: "header-skip", fileName, displayName: label, pbfBbox: headerBounds, parserVersion: 65 });
         return false;
       }
       return true;
@@ -445,18 +445,18 @@ self.onmessage = async event => {
         nodeSeen++; boundsAdd(pbfBounds, lat, lon);
         if (Number.isSafeInteger(id) && lon >= minLon && lon <= maxLon && lat >= minLat && lat <= maxLat && isInCorridor(lat, lon)) {
           nodeBatch.push({ id, lat, lon }); bloom.add(id); corridorNodeCount++;
-          if (nodeBatch.length >= 6000) await flushNodeBatch();
+          if (nodeBatch.length >= 9000) await flushNodeBatch();
         }
         if (nodeSeen % 250000 === 0) {
           await flushNodeBatch();
-          self.postMessage({ taskId, phase: "nodes-in-bbox", seen: nodeSeen, inside: corridorNodeCount, corridorWidthMeters: Number(corridor?.widthMeters) || null, displayName: label, storageBacked: true, parserVersion: 64 });
+          self.postMessage({ taskId, phase: "nodes-in-bbox", seen: nodeSeen, inside: corridorNodeCount, corridorWidthMeters: Number(corridor?.widthMeters) || null, displayName: label, storageBacked: true, parserVersion: 65 });
         }
         continue;
       }
       if (kind !== "way") continue;
       if (phase === "nodes") {
         await flushNodeBatch(); phase = "ways";
-        self.postMessage({ taskId, phase: "first-way", fileName, displayName: label, nodeSeen, corridorNodeCount, parserVersion: 64 });
+        self.postMessage({ taskId, phase: "first-way", fileName, displayName: label, nodeSeen, corridorNodeCount, parserVersion: 65 });
       }
       await addWay(entity);
     }
@@ -464,14 +464,14 @@ self.onmessage = async event => {
     await flushWayBatch();
     if (skippedByHeader) {
       await deleteNodeStageDb(stageDb, stageName); stageDb = null;
-      self.postMessage({ taskId, phase: "done", fileName, displayName: label, ways: [], wayCount: 0, nodeCount: 0, pbfBbox: headerBounds, skippedByHeader: true, diagnostics: { parserVersion: 64, passes: 0 } });
+      self.postMessage({ taskId, phase: "done", fileName, displayName: label, ways: [], wayCount: 0, nodeCount: 0, pbfBbox: headerBounds, skippedByHeader: true, diagnostics: { parserVersion: 65, passes: 0 } });
       return;
     }
     if (!nodeSeen) throw new Error("PBF内にノード座標がありません。OSMの .osm.pbf か確認してください。");
     const pbfBbox = headerBounds || (pbfBounds.every(Number.isFinite) ? pbfBounds : null);
     if (!corridorNodeCount) {
       await deleteNodeStageDb(stageDb, stageName); stageDb = null;
-      self.postMessage({ taskId, phase: "done", fileName, displayName: label, ways: [], wayCount: 0, nodeCount: 0, diagnostics: { nodeSeen, pbfBbox, corridorNodeCount: 0, parser: parser.source, parserVersion: 64, passes: 1 } });
+      self.postMessage({ taskId, phase: "done", fileName, displayName: label, ways: [], wayCount: 0, nodeCount: 0, diagnostics: { nodeSeen, pbfBbox, corridorNodeCount: 0, parser: parser.source, parserVersion: 65, passes: 1 } });
       return;
     }
 
@@ -482,7 +482,7 @@ self.onmessage = async event => {
       // ways referencing late nodes are added/corrected. Main-thread segment
       // deduplication prevents this pass from drawing duplicate graph edges.
       passes = 2;
-      self.postMessage({ taskId, phase: "compat-rescan", lateNodeCount, displayName: label, parserVersion: 64 });
+      self.postMessage({ taskId, phase: "compat-rescan", lateNodeCount, displayName: label, parserVersion: 65 });
       waySeen = 0; roadWaySeen = 0; wayBatch = []; candidateIds = new Set();
       for await (const entity of entitiesFor(file, parser, buffer)) {
         if (typeOf(entity) === "way") await addWay(entity);
@@ -492,7 +492,7 @@ self.onmessage = async event => {
     await outputChunk();
     await Promise.all(pending);
     await deleteNodeStageDb(stageDb, stageName); stageDb = null;
-    self.postMessage({ taskId, phase: "done", fileName, displayName: label, ways: [], wayCount: outCount, chunkCount: chunkIndex, nodeCount: corridorNodeCount, diagnostics: { nodeSeen, waySeen, roadWaySeen, pbfBbox, corridorNodeCount, corridorWidthMeters: Number(corridor?.widthMeters) || null, selectedRefCount, missingRefs, parser: parser.source, passes, chunkCount: chunkIndex, parserVersion: 64, nodeStorage: "IndexedDB-staged", waysStreaming: true, lateNodeCount, ackWindow } });
+    self.postMessage({ taskId, phase: "done", fileName, displayName: label, ways: [], wayCount: outCount, chunkCount: chunkIndex, nodeCount: corridorNodeCount, diagnostics: { nodeSeen, waySeen, roadWaySeen, pbfBbox, corridorNodeCount, corridorWidthMeters: Number(corridor?.widthMeters) || null, selectedRefCount, missingRefs, parser: parser.source, passes, chunkCount: chunkIndex, parserVersion: 65, nodeStorage: "IndexedDB-staged", waysStreaming: true, lateNodeCount, ackWindow } });
   } catch (error) {
     await deleteNodeStageDb(stageDb, stageName);
     let message = error?.message || String(error);
@@ -500,6 +500,9 @@ self.onmessage = async event => {
     if (/QuotaExceededError|quota/i.test(message) && !/保存領域/.test(message)) message = "ブラウザの保存領域が不足しました。IndexedDBの空き容量を確保して再試行してください。";
     if (/lzma|raw.{0,20}blob|unsupported compression|decompress/i.test(message)) message += "\nこの解析器は標準的なzlib圧縮OSM PBFに対応しています。raw/LZMA圧縮のPBFではなく、通常のGeofabrik .osm.pbfを使用してください。";
     for (const [key, resolve] of pendingChunkAcks) { if (key.startsWith(`${taskId}:`)) { pendingChunkAcks.delete(key); resolve(); } }
-    self.postMessage({ taskId, phase: "error", fileName, displayName: label, error: message, hint: error?.stack ? String(error.stack).split("\n").slice(0, 3).join(" | ") : "", parserVersion: 64 });
+    self.postMessage({ taskId, phase: "error", fileName, displayName: label, error: message, hint: error?.stack ? String(error.stack).split("\n").slice(0, 3).join(" | ") : "", parserVersion: 65 });
   }
 };
+
+// Early handshake: the page verifies the actual Worker build before passing a File.
+self.postMessage({ type: "worker-ready", parserVersion: 65, buildId: "neon-pbf-worker-20261224a" });
