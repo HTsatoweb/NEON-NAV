@@ -1,5 +1,5 @@
-/* NEON NAV v67 — verified network-first app shell; parser and route workers are never served from stale SW cache. */
-const CACHE_NAME = "neon-nav-shell-v67";
+/* NEON NAV v68 — verified network-first app shell; parser and route workers are never served from stale SW cache. */
+const CACHE_NAME = "neon-nav-shell-v68";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", event => {
