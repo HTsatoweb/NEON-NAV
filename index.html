@@ -8,7 +8,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>NEON NAV — v65 / Verified Workers + Adaptive Streaming</title>
+<title>NEON NAV — v67 / Responsive Rendering + Autosave + System Settings</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" onerror="this.onerror=null;this.removeAttribute('integrity');this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'">
 <style>
 :root{color-scheme:dark;--bg:#07101e;--panel:#12213a;--line:#355276;--text:#eff7ff;--muted:#a9bfd9;--mint:#24f0bd;--orange:#ffad45;--blue:#5aaeff;--violet:#aa91ff;--red:#ff6685}
@@ -253,7 +253,7 @@ body:not(.show-details) .perf-toggle,body:not(.show-details) #hardwareStatus{dis
 </style>
 <script>
 if("serviceWorker" in navigator && (location.protocol === "https:" || (location.hostname === "localhost" || location.hostname === "127.0.0.1"))) {
- window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=65",{updateViaCache:"none"}).catch(err=>console.info("NEON NAV offline shell not installed",err)));
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=67",{updateViaCache:"none"}).catch(err=>console.info("NEON NAV offline shell not installed",err)));
 }
 </script>
 
@@ -369,6 +369,85 @@ body[data-graphics-profile="eco"] .ranked-route,body[data-graphics-profile="eco"
 .dataset-info[data-state="loading"]{border-color:#3f8f98;color:#b9fff1}
 @media(max-width:560px){.startup-pbf-actions{display:grid;grid-template-columns:1fr}.startup-pbf-dialog{border-radius:14px}}
 </style>
+<style id="neon-v67-route-list-ui">
+#routeListDialog{width:min(760px,calc(100vw - 28px));max-width:none;max-height:min(90dvh,900px);margin:auto;padding:0;border:1px solid #d0d9e5;border-radius:18px;background:#fff;color:#1d2939;box-shadow:0 24px 80px #10182845;overflow:hidden}
+#routeListDialog::backdrop{background:#10182899;backdrop-filter:blur(3px)}
+.route-dialog-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;background:#fff;border-bottom:1px solid #e4e7ec}
+#routeListTitle{font-size:17px;color:#101828}.route-dialog-info{margin-top:3px;color:#667085;font-size:11px;line-height:1.45}
+.route-dialog-close{flex:0 0 auto;min-height:40px;background:#f8fafc;color:#344054;border:1px solid #d0d5dd}
+.route-dialog-items{display:grid;gap:7px;max-height:min(65dvh,660px);overflow:auto;overscroll-behavior:contain;padding:12px;background:#f8fafc;scrollbar-gutter:stable}
+#routeListDialog .ranked-route{min-height:58px;padding:10px 12px;background:#fff;color:#344054;border-color:#e4e7ec;font-size:12px}
+#routeListDialog .ranked-route .rank{min-width:34px;height:34px;background:#eaf2ff;color:#175cd3;font-size:12px}
+#routeListDialog .ranked-route .detail strong{color:#101828;font-size:12px}
+#routeListDialog .ranked-route .tag{color:#667085;font-size:10px}
+#routeListDialog .ranked-route[aria-pressed="true"]{background:#eff6ff;border-color:#84adf5;box-shadow:inset 3px 0 #2463eb}
+.route-dialog-foot{display:grid;gap:7px;padding:10px 12px;border-top:1px solid #e4e7ec;background:#fff;color:#667085;font-size:11px}
+.route-dialog-foot #routeListMore{margin:0;min-height:44px;background:#eff6ff;color:#175cd3;border:1px solid #b2ccf5}
+.route-list-open{display:block;width:100%;min-height:48px;margin-top:9px;background:#eff6ff;color:#175cd3;border:1px solid #b2ccf5;font-size:13px;font-weight:850}
+.route-list-open:disabled{opacity:.6}
+@media(max-width:650px){#routeListDialog{width:calc(100vw - 12px);max-height:94dvh;border-radius:16px} .route-dialog-head{padding:12px}#routeListTitle{font-size:16px}.route-dialog-items{max-height:calc(94dvh - 160px);padding:9px;gap:6px}#routeListDialog .ranked-route{min-height:62px;padding:10px;font-size:12px}.route-dialog-foot{padding:9px}.route-list-open{min-height:50px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){#routeListDialog::backdrop{backdrop-filter:none}}
+</style>
+
+<style id="neon-v67-system-settings">
+#systemSettingsOpen{min-height:36px;padding:7px 11px;border:1px solid #b7c7da;background:#f4f7fb;color:#344054;border-radius:9px;font-weight:800;white-space:nowrap}
+#systemSettingsOpen:hover{background:#eaf2ff;border-color:#93b4e8}
+#systemSettingsDialog{width:min(820px,calc(100vw - 24px));max-width:none;max-height:min(92dvh,980px);margin:auto;padding:0;border:1px solid #d0d9e5;border-radius:18px;background:#f8fafc;color:#1d2939;box-shadow:0 24px 90px #10182855;overflow:hidden}
+#systemSettingsDialog::backdrop{background:#101828aa;backdrop-filter:blur(4px)}
+.system-settings-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:16px 18px;background:#fff;border-bottom:1px solid #e4e7ec}
+.system-settings-head strong{font-size:18px;color:#101828}.system-settings-sub{margin-top:3px;color:#667085;font-size:11px}
+#systemSettingsClose{min-height:40px;background:#f2f4f7;color:#344054;border-color:#d0d5dd}
+.system-settings-body{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px;max-height:calc(92dvh - 148px);overflow:auto;overscroll-behavior:contain}
+.system-setting-section{min-width:0;padding:13px;border:1px solid #e4e7ec;border-radius:13px;background:#fff;box-shadow:0 2px 8px #10182808}
+.system-setting-section:nth-child(3){grid-column:1/-1}
+.system-setting-section h3{margin:0 0 11px;font-size:13px;color:#175cd3}
+.system-setting-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,48%);align-items:center;gap:10px;padding:8px 0;border-top:1px solid #f0f2f5;color:#344054;font-size:12px;font-weight:700}
+.system-setting-row:first-of-type{border-top:0}.system-setting-row input[type=checkbox]{width:22px;height:22px;justify-self:end;accent-color:#2463eb}.system-setting-row input[type=number],.system-setting-row select{min-height:38px;padding:7px 9px;font-size:12px}
+.engine-status{display:grid;gap:4px;margin-bottom:7px;padding:10px;border:1px solid #bfdbfe;border-radius:10px;background:#eff6ff;color:#1e40af}.engine-status strong{font-size:12px}.engine-status span{font-size:10px;line-height:1.5;color:#475569}
+.system-storage-status,.system-settings-note{margin-top:9px;padding:10px;border:1px solid #d0d5dd;border-radius:9px;background:#f8fafc;color:#475467;font-size:11px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-line}
+.system-settings-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.system-settings-actions button{flex:1;min-width:150px;min-height:40px;background:#eff6ff;color:#175cd3;border-color:#bfdbfe}
+.system-settings-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;background:#fff;border-top:1px solid #e4e7ec}.system-settings-foot span{color:#667085;font-size:10px;line-height:1.5}.system-settings-foot button{min-width:100px;min-height:42px}
+body[data-density="compact"] main#appMain .panel{padding:10px}body[data-density="compact"] main#appMain .field{margin-bottom:8px}body[data-density="compact"] main#appMain button{padding-top:7px;padding-bottom:7px}
+body[data-density="comfortable"] main#appMain .panel{padding:18px}body[data-density="comfortable"] main#appMain .field{margin-bottom:16px}body[data-density="comfortable"] main#appMain button{min-height:44px}
+body[data-motion="reduced"] .neon-selected-route-core,body[data-motion="off"] .neon-selected-route-core,body[data-motion="off"] .game-hud,body[data-motion="off"] .ranked-route,body[data-motion="off"] .library-card{animation:none!important;transition:none!important}
+body[data-motion="off"] .pulse{animation:none!important}
+body[data-ui-theme="dark"],body[data-ui-theme="midnight"],body[data-ui-theme="contrast"]{background:#121923;color:#e7edf5}
+body[data-ui-theme="dark"] header,body[data-ui-theme="midnight"] header,body[data-ui-theme="contrast"] header{background:#1c2938;color:#edf3f9;border-color:#40536a}
+body[data-ui-theme="dark"] main#appMain,body[data-ui-theme="midnight"] main#appMain,body[data-ui-theme="contrast"] main#appMain{background:transparent}
+body[data-ui-theme="dark"] .panel,body[data-ui-theme="midnight"] .panel,body[data-ui-theme="contrast"] .panel{background:#1b2838;color:#e6edf5;border-color:#40536a}
+body[data-ui-theme="dark"] .head,body[data-ui-theme="midnight"] .head,body[data-ui-theme="contrast"] .head{color:#edf3f9;border-color:#40536a}
+body[data-ui-theme="dark"] .field label,body[data-ui-theme="dark"] .setting,body[data-ui-theme="midnight"] .field label,body[data-ui-theme="midnight"] .setting,body[data-ui-theme="contrast"] .field label,body[data-ui-theme="contrast"] .setting{color:#c9d6e5}
+body[data-ui-theme="dark"] input,body[data-ui-theme="dark"] select,body[data-ui-theme="midnight"] input,body[data-ui-theme="midnight"] select,body[data-ui-theme="contrast"] input,body[data-ui-theme="contrast"] select{background:#101b29;color:#f3f7fb;border-color:#53677e}
+body[data-ui-theme="dark"] button,body[data-ui-theme="midnight"] button,body[data-ui-theme="contrast"] button{background:#2a3c51;color:#edf3f9;border-color:#53677e}
+body[data-ui-theme="dark"] #status,body[data-ui-theme="midnight"] #status,body[data-ui-theme="contrast"] #status,body[data-ui-theme="dark"] .routebox,body[data-ui-theme="midnight"] .routebox,body[data-ui-theme="contrast"] .routebox{background:#162436;color:#e2ebf5;border-color:#405a76}
+body[data-ui-theme="dark"] .stat,body[data-ui-theme="midnight"] .stat,body[data-ui-theme="contrast"] .stat,body[data-ui-theme="dark"] .modehint,body[data-ui-theme="midnight"] .modehint,body[data-ui-theme="contrast"] .modehint{background:#172638;color:#dce7f3;border-color:#405a76}
+body[data-ui-theme="dark"] .mapbadge,body[data-ui-theme="dark"] .mapnote,body[data-ui-theme="dark"] .mapactions button,body[data-ui-theme="midnight"] .mapbadge,body[data-ui-theme="midnight"] .mapnote,body[data-ui-theme="midnight"] .mapactions button,body[data-ui-theme="contrast"] .mapbadge,body[data-ui-theme="contrast"] .mapnote,body[data-ui-theme="contrast"] .mapactions button{background:#152337ee;color:#f0f6ff;border-color:#536a85}
+body[data-ui-theme="midnight"]{background:#090b1b;color:#f0edff}body[data-ui-theme="midnight"] header{background:linear-gradient(110deg,#17143c,#252052);border-color:#554b91}body[data-ui-theme="midnight"] .panel{background:#15162e;border-color:#4b477b}body[data-ui-theme="midnight"] .head:before{background:#b59bff}body[data-ui-theme="midnight"] .primary{background:linear-gradient(100deg,#6245d9,#2169bf);border-color:#9c8cff}
+body[data-ui-theme="contrast"]{background:#000;color:#fff}body[data-ui-theme="contrast"] header,body[data-ui-theme="contrast"] .panel{background:#050505;border-color:#fff}body[data-ui-theme="contrast"] input,body[data-ui-theme="contrast"] select{background:#000;border-color:#fff;color:#fff}body[data-ui-theme="contrast"] button{background:#111;border:2px solid #fff;color:#fff}body[data-ui-theme="contrast"] #status{border:2px solid #fff;color:#fff}
+body[data-ui-theme="dark"] #systemSettingsDialog,body[data-ui-theme="dark"] #routeListDialog,body[data-ui-theme="midnight"] #systemSettingsDialog,body[data-ui-theme="midnight"] #routeListDialog{background:#111d2b;color:#e8eff8;border-color:#40536a}
+body[data-ui-theme="dark"] .system-settings-head,body[data-ui-theme="dark"] .system-settings-foot,body[data-ui-theme="midnight"] .system-settings-head,body[data-ui-theme="midnight"] .system-settings-foot{background:#182638;border-color:#40536a}
+body[data-ui-theme="dark"] .system-settings-head strong,body[data-ui-theme="midnight"] .system-settings-head strong{color:#f0f5fa}
+body[data-ui-theme="dark"] .system-settings-sub,body[data-ui-theme="dark"] .system-settings-foot span,body[data-ui-theme="midnight"] .system-settings-sub,body[data-ui-theme="midnight"] .system-settings-foot span{color:#afc0d3}
+body[data-ui-theme="dark"] .system-setting-section,body[data-ui-theme="midnight"] .system-setting-section{background:#19283a;border-color:#40536a;box-shadow:none}
+body[data-ui-theme="dark"] .system-setting-section h3,body[data-ui-theme="midnight"] .system-setting-section h3{color:#92c5ff}
+body[data-ui-theme="dark"] .system-setting-row,body[data-ui-theme="midnight"] .system-setting-row{color:#d8e4f1;border-color:#34495f}
+body[data-ui-theme="dark"] .engine-status,body[data-ui-theme="midnight"] .engine-status{background:#172c44;color:#b8d8ff;border-color:#405d7a}
+body[data-ui-theme="dark"] .engine-status span,body[data-ui-theme="midnight"] .engine-status span{color:#c0d0e0}
+body[data-ui-theme="dark"] .system-storage-status,body[data-ui-theme="dark"] .system-settings-note,body[data-ui-theme="midnight"] .system-storage-status,body[data-ui-theme="midnight"] .system-settings-note{background:#172536;color:#cbd9e8;border-color:#40536a}
+body[data-ui-theme="dark"] #routeListTitle,body[data-ui-theme="midnight"] #routeListTitle{color:#eef4fb}
+body[data-ui-theme="dark"] .route-dialog-head,body[data-ui-theme="dark"] .route-dialog-foot,body[data-ui-theme="midnight"] .route-dialog-head,body[data-ui-theme="midnight"] .route-dialog-foot{background:#182638;border-color:#40536a}
+body[data-ui-theme="dark"] .route-dialog-info,body[data-ui-theme="midnight"] .route-dialog-info{color:#afc0d3}
+body[data-ui-theme="dark"] #routeListDialog .ranked-route,body[data-ui-theme="midnight"] #routeListDialog .ranked-route{background:#1a2a3d;color:#dce8f5;border-color:#40536a}
+body[data-ui-theme="dark"] #routeListDialog .ranked-route[aria-pressed="true"],body[data-ui-theme="midnight"] #routeListDialog .ranked-route[aria-pressed="true"]{background:#203c5a;border-color:#78a9e8}
+body[data-ui-theme="contrast"] #systemSettingsDialog,body[data-ui-theme="contrast"] #routeListDialog{background:#000;color:#fff;border:2px solid #fff}
+body[data-ui-theme="contrast"] .system-settings-head,body[data-ui-theme="contrast"] .system-settings-foot,body[data-ui-theme="contrast"] .system-setting-section,body[data-ui-theme="contrast"] .route-dialog-head,body[data-ui-theme="contrast"] .route-dialog-foot{background:#050505;color:#fff;border-color:#fff}
+body[data-ui-theme="contrast"] .system-settings-head strong,body[data-ui-theme="contrast"] .system-settings-sub,body[data-ui-theme="contrast"] .system-settings-foot span,body[data-ui-theme="contrast"] .system-setting-row,body[data-ui-theme="contrast"] .route-dialog-info,body[data-ui-theme="contrast"] #routeListTitle{color:#fff}
+body[data-ui-theme="contrast"] #routeListDialog .ranked-route{background:#000;color:#fff;border:2px solid #fff}
+
+@media(max-width:680px){#systemSettingsOpen{min-height:40px;padding:7px 9px;font-size:11px}.system-settings-body{grid-template-columns:1fr;gap:9px;padding:9px;max-height:calc(92dvh - 152px)}.system-setting-section:nth-child(3){grid-column:auto}.system-settings-head{padding:12px}.system-settings-foot{align-items:stretch;flex-direction:column}.system-settings-foot button{width:100%}.system-setting-row{grid-template-columns:minmax(0,1fr) minmax(120px,48%);font-size:11px}.system-setting-row input[type=number],.system-setting-row select{min-width:0}}
+@media(prefers-reduced-motion:reduce){#systemSettingsDialog::backdrop{backdrop-filter:none}}
+</style>
+
 </head>
 <body>
 <dialog id="startupPbfDialog" class="startup-pbf-dialog" aria-labelledby="startupPbfTitle">
@@ -381,7 +460,7 @@ body[data-graphics-profile="eco"] .ranked-route,body[data-graphics-profile="eco"
   <div class="startup-pbf-actions"><button id="startupPbfSkip" type="button" class="ghost">今回は読み込まない</button><button id="startupPbfLoad" type="button" class="primary">読み込む</button></div>
  </div>
 </dialog>
-<header><div class="logo">✦</div><div><h1>NEON NAV</h1><div class="sub">ふたつの探索が出会うまで、道路とフェリー航路の枝がにょきにょき伸びる</div></div><button id="sidebarToggle" type="button" aria-expanded="true" aria-controls="sidePanel" title="左パネルを開閉">☰ パネル</button><button id="uiDetailsToggle" type="button" aria-expanded="false" title="詳細な設定・診断情報を表示">＋ 詳細設定</button><div class="game-hud" id="gameHud"><span class="game-level" id="gameLevel">LV 1</span><span class="game-xp-track"><i id="gameXpBar"></i></span><span id="gameXp">0 XP</span><span class="game-achievement" id="gameAchievements" title="解除した実績">🏆 0</span><span id="gameDailyQuest" class="game-daily-quest" title="今日のルート収集目標">🎯 今日 0/3</span></div><div class="top-chip">● NEON NAV v65</div></header>
+<header><div class="logo">✦</div><div><h1>NEON NAV</h1><div class="sub">ふたつの探索が出会うまで、道路とフェリー航路の枝がにょきにょき伸びる</div></div><button id="sidebarToggle" type="button" aria-expanded="true" aria-controls="sidePanel" title="左パネルを開閉">☰ パネル</button><button id="uiDetailsToggle" type="button" aria-expanded="false" title="詳細な設定・診断情報を表示">＋ 詳細設定</button><button id="systemSettingsOpen" type="button" title="テーマ・描画・保存・システム動作の設定">⚙ システム設定</button><div class="game-hud" id="gameHud"><span class="game-level" id="gameLevel">LV 1</span><span class="game-xp-track"><i id="gameXpBar"></i></span><span id="gameXp">0 XP</span><span class="game-achievement" id="gameAchievements" title="解除した実績">🏆 0</span><span id="gameDailyQuest" class="game-daily-quest" title="今日のルート収集目標">🎯 今日 0/3</span></div><div class="top-chip">● NEON NAV v67</div></header>
 <main id="appMain">
 <section class="panel" id="sidePanel">
  <div class="head">場所を検索・設定</div>
@@ -423,10 +502,10 @@ body[data-graphics-profile="eco"] .ranked-route,body[data-graphics-profile="eco"
  </div>
  <div class="field"><label for="travelMode">移動方法</label><select id="travelMode"><option value="car">🚗 自動車</option><option value="foot">🚶 徒歩</option></select></div>
  <div class="field"><label for="optimize">最適化</label><select id="optimize"><option value="distance">📏 最短距離</option><option value="time">⏱ 所要時間の目安</option></select></div>
- <div class="field route-count-field"><label for="routeLimit">見つけるルート数</label><div class="searchrow"><input id="routeLimit" type="number" min="1" max="10000" step="1" value="10" inputmode="numeric"><button id="addRoutes" type="button" class="mint">＋10</button></div><label class="auto-toggle route-unlimited-toggle"><input id="routeUnlimited" type="checkbox"> 探索制限なし（端末の安全上限まで）</label><div class="compact-hint">数値は1〜10,000本。制限なしモードは候補が尽きるか、端末のメモリ安全上限に達するまで探索します。全候補は地図に同時表示します。</div><label for="routeNameInput" class="route-name-label">保存名（任意）</label><input id="routeNameInput" maxlength="80" placeholder="例：浜松駅から名古屋駅" aria-label="今回保存するルート名"></div>
- <details class="advanced-route-options"><summary>ルート候補の詳細</summary><label class="auto-toggle"><input id="collapseSimilarRoutes" type="checkbox" checked> 重複・ほぼ同じ道筋をまとめる</label><div class="setting"><label for="routeDedupThreshold">重複とみなす一致率</label><select id="routeDedupThreshold"><option value="0.995" selected>99.5% · ほぼ完全一致だけ</option><option value="0.98">98% · ごく近い経路</option><option value="0.95">95% · 近い経路</option><option value="0.90">90% · 共通区間が多い経路</option><option value="0.80">80% · 似た経路を広く統合</option></select></div><div class="dataset-info">一致率は道路区間の重なりと経路長の両方で判定します。低い値ほど似た道筋をまとめます。地図上では全候補を細い線で同時表示し、選択中だけを発光表示します。</div></details>
+ <div class="field route-count-field"><label for="routeLimit">見つけるルート数</label><div class="searchrow"><input id="routeLimit" type="number" min="1" step="1" value="10" inputmode="numeric"><button id="addRoutes" type="button" class="mint">＋50</button></div><label class="auto-toggle route-unlimited-toggle"><input id="routeUnlimited" type="checkbox"> 無限探索（探索済み道路網の全ルート）</label><div class="compact-hint">通常モードは指定件数まで検索します。無限探索は探索済み道路網の「同じ交差点を繰り返さない全経路」を候補が尽きるまで列挙します。無限探索中はブラウザまたはデバイスがフリーズする可能性があります。循環して同じ交差点を何度も通る経路は無限個になるため対象外です。</div><label for="routeNameInput" class="route-name-label">保存名（任意）</label><input id="routeNameInput" maxlength="80" placeholder="例：浜松駅から名古屋駅" aria-label="今回保存するルート名"></div>
+ <details class="advanced-route-options"><summary>ルート候補の詳細</summary><label class="auto-toggle"><input id="collapseSimilarRoutes" type="checkbox" checked> 重複・ほぼ同じ道筋をまとめる</label><div class="setting"><label for="routeDedupThreshold">重複とみなす一致率</label><select id="routeDedupThreshold"><option value="0.995" selected>99.5% · ほぼ完全一致だけ</option><option value="0.98">98% · ごく近い経路</option><option value="0.95">95% · 近い経路</option><option value="0.90">90% · 共通区間が多い経路</option><option value="0.80">80% · 似た経路を広く統合</option></select></div><div class="dataset-info">一致率は通常モードで道路区間の重なりと経路長を判定します。無限探索モードでは全経路を列挙するため、この統合設定は適用しません。地図には選択中のルートを表示します。</div></details>
  <div class="setting"><label for="animSpeed">探索スピード（倍速）</label><output id="speedValue">2.0倍</output></div><input id="animSpeed" type="range" min="1" max="10" value="4">
- <div class="setting"><label for="drawSlots">線上に描く点の最大数（1枝あたり）</label><output id="drawSlotsValue">8 点</output></div><input id="drawSlots" type="number" min="1" max="64" step="1" value="8" inputmode="numeric" aria-describedby="drawSlotsHint"><div id="drawSlotsHint" class="compact-hint">1〜64点を数値で指定。処理が重い場合は描画エンジンが自動で一時的に点数を下げます。</div>
+ <div class="setting"><label for="drawSlots">線上に描く点の最大数（1枝あたり）</label><output id="drawSlotsValue">8 点</output></div><input id="drawSlots" type="number" min="1" max="256" step="1" value="8" inputmode="numeric" aria-describedby="drawSlotsHint"><div id="drawSlotsHint" class="compact-hint">1〜256点を数値で指定。処理が重い場合は描画エンジンが自動で一時的に点数を下げます。</div>
  <div class="graphics-control"><label for="graphicsPreset">描画・処理モード</label><select id="graphicsPreset"><option value="auto" selected>自動最適化（推奨）</option><option value="eco">軽量 · 低負荷</option><option value="balanced">標準 · なめらか</option><option value="high">高画質 · 高フレーム</option></select><span id="graphicsStatus">端末性能を検出して描画負荷を自動調整します。</span></div>
  <label class="auto-toggle perf-toggle"><input id="windowsFriendly" type="checkbox" checked><span><strong>Windows優先モード</strong><br>探索を小分けにしてCPUをこまめに解放。</span></label>
  <label class="auto-toggle perf-toggle"><input id="maxPerformance" type="checkbox"><span><strong>高性能モード</strong><br>探索量とWorker数を増やします。</span></label><div id="hardwareStatus" class="dataset-info">描画プロファイルを準備中…</div>
@@ -436,7 +515,38 @@ body[data-graphics-profile="eco"] .ranked-route,body[data-graphics-profile="eco"
  <div class="stats"><div class="stat"><span>ルート距離</span><strong id="distance">--</strong></div><div class="stat"><span>所要時間目安</span><strong id="duration">--</strong></div><div class="stat"><span>確定した道路ノード</span><strong id="nodes">0</strong></div><div class="stat"><span>展開した道路枝</span><strong id="branches">0</strong></div></div>
  <div class="progress" role="progressbar" aria-label="道路データ取得進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="bar"></div></div><div id="progressInfo"><strong id="progressPercent">0%</strong><span id="progressPhase">待機中</span><span class="eta" id="progressEta">残り --</span></div><div id="status" role="status" aria-live="polite">出発地と目的地を検索するか、地図をクリックして設定してください。</div>
  <div class="legend"><span><i style="background:var(--mint)"></i>出発地側の探索</span><span><i style="background:var(--orange)"></i>目的地側の探索</span><span><i style="background:#1558c0"></i>最短ルート</span><span><i style="background:#48d7ff"></i>フェリー航路</span></div>
-  <div class="routebox" id="routeBox"><div class="routehead">✦ ROUTE DETAILS / ルート詳細</div><div class="route-meta" id="routeMeta"></div><div id="rankedRoutes" class="ranked-routes" aria-live="polite"></div><ol class="directions" id="directions"></ol></div>
+  <div class="routebox" id="routeBox"><div class="routehead">✦ ROUTE DETAILS / ルート詳細</div><div class="route-meta" id="routeMeta"></div><button id="routeListOpen" type="button" class="route-list-open">☷ ルート一覧（0件）</button><div id="rankedRoutes" class="ranked-routes" aria-live="polite" hidden></div><ol class="directions" id="directions"></ol></div>
+  <dialog id="routeListDialog" aria-labelledby="routeListTitle">
+   <div class="route-dialog-head"><div><strong id="routeListTitle">ルート一覧</strong><div id="routeListInfo" class="route-dialog-info">検索結果を読み込み中…</div></div><button id="routeListClose" type="button" class="route-dialog-close" aria-label="閉じる">閉じる ✕</button></div>
+   <div id="routeListItems" class="route-dialog-items" aria-live="polite"></div>
+   <div class="route-dialog-foot"><span id="routeListPageInfo">先頭50件</span><button id="routeListMore" type="button" class="route-more-btn" hidden>さらに50件表示</button></div>
+  </dialog>
+  <dialog id="systemSettingsDialog" aria-labelledby="systemSettingsTitle">
+   <div class="system-settings-head"><div><strong id="systemSettingsTitle">⚙ システム設定</strong><div class="system-settings-sub">テーマ・操作感・描画エンジン・保存処理を調整します</div></div><button id="systemSettingsClose" type="button" aria-label="設定を閉じる">閉じる ✕</button></div>
+   <div class="system-settings-body">
+    <section class="system-setting-section"><h3>🎨 外観・操作</h3>
+     <label class="system-setting-row"><span>アプリテーマ</span><select id="systemTheme"><option value="light">ライト</option><option value="dark">ダーク</option><option value="midnight">ミッドナイト</option><option value="contrast">高コントラスト</option></select></label>
+     <label class="system-setting-row"><span>画面密度</span><select id="systemDensity"><option value="compact">コンパクト</option><option value="normal" selected>標準</option><option value="comfortable">ゆったり</option></select></label>
+     <label class="system-setting-row"><span>アニメーション</span><select id="systemMotion"><option value="full">すべて表示</option><option value="reduced">控えめ</option><option value="off">最小限</option></select></label>
+     <label class="system-setting-row"><span>地図のズーム中にタイルを更新</span><input id="systemZoomTiles" type="checkbox" checked></label>
+    </section>
+    <section class="system-setting-section"><h3>🖌 描画エンジン・画質</h3>
+     <div class="engine-status"><strong>現在の描画エンジン：Canvas 2D</strong><span>探索枝はビューポート専用Canvas、地図とタイルはLeafletで描画します。対応環境ではブラウザのGPU合成を利用します。</span></div>
+     <label class="system-setting-row"><span>描画プロファイル</span><select id="systemGraphics"><option value="auto">自動最適化</option><option value="eco">省電力・軽量</option><option value="balanced">標準</option><option value="high">高画質・高フレーム</option></select></label>
+     <label class="system-setting-row"><span>最大描画FPS</span><select id="systemFps"><option value="auto">プロファイルに合わせる</option><option value="18">18 FPS</option><option value="30">30 FPS</option><option value="50">50 FPS</option><option value="60">60 FPS（高負荷）</option></select></label>
+     <label class="system-setting-row"><span>Canvas解像度上限</span><select id="systemDpr"><option value="auto">自動</option><option value="1">1.0倍（軽量）</option><option value="1.25">1.25倍</option><option value="1.5">1.5倍</option><option value="2">2.0倍（高負荷）</option></select></label>
+     <label class="system-setting-row"><span>線上の粒子数（1枝あたり）</span><input id="systemParticles" type="number" min="1" max="256" step="1" inputmode="numeric"></label>
+    </section>
+    <section class="system-setting-section"><h3>⚙ システム動作・保存</h3>
+     <label class="system-setting-row"><span>保存キュー処理</span><select id="systemSaveMode"><option value="fast">高速保存（短い間隔）</option><option value="balanced" selected>バランス</option><option value="quiet">低負荷（間隔を長めに）</option></select></label>
+     <label class="system-setting-row"><span>画面外データの読み込み</span><select id="systemCacheMode"><option value="balanced">必要範囲を先読み（推奨）</option><option value="minimal">表示中だけ（軽量）</option><option value="wide">周辺も先読み（メモリ多め）</option></select></label>
+     <div class="system-storage-status" id="systemStorageStatus">保存領域を確認中…</div>
+     <div class="system-settings-actions"><button id="systemSaveNow" type="button">💾 保存待ちを今すぐ書き込む</button><button id="systemPersistStorage" type="button">保存領域の永続化を要求</button><button id="systemCheckApis" type="button">API・機能を再診断</button></div>
+     <div class="system-settings-note" id="systemApiStatus">IndexedDB・Worker・Canvas・ストレージAPIの利用状況を表示します。</div>
+    </section>
+   </div>
+   <div class="system-settings-foot"><span>設定はこのブラウザに保存されます。ブラウザの保存容量・OS・公開API側の制限はアプリから解除できません。</span><button id="systemSettingsDone" type="button" class="primary">完了</button></div>
+  </dialog>
   <details class="route-library" id="routeLibraryDetails">
    <summary><span>📚 見つけたルート</span><span class="library-count" id="routeLibraryCount">0件</span></summary>
    <div class="library-tools">
@@ -453,7 +563,7 @@ body[data-graphics-profile="eco"] .ranked-route,body[data-graphics-profile="eco"
   </details>
  <div class="note">FirefoxのmozPressure／mozInputSource警告はLeaflet 1.xの互換処理による非推奨警告で、道路データ取得エラーとは別です。通常は地図操作を止めません。<br>地図：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors（ODbL）</a><br>HOT地図：<a href="https://www.hotosm.org/" target="_blank" rel="noopener noreferrer">Humanitarian OpenStreetMap Team</a>（OpenStreetMap France配信）<br>地図ライブラリ：<a href="https://leafletjs.com/" target="_blank" rel="noopener noreferrer">Leaflet 1.9.4（BSD-2-Clause）</a><br>地名検索：Nominatim ／ 道路・フェリー航路：Overpass API（読み取り用）<br>自動取得：出発地・目的地と探索枝の周辺を約0.15度（従来比1.5倍）の道路タイルに分けて取得します。大量取得に適さないOSM編集APIは使用せず、読み取り用Overpass APIを低頻度・直列で利用します。取得結果はIndexedDBへキャッシュし、次回以降は保存データを優先して再利用します。PBFファイルの手動追加も可能ですが、通常の自動取得では不要です。<br>データ形式：Overpass APIから道路way・フェリーroute relation・参照ノードをまとめて取得します。フェリーroute relationのメンバーway・座標も同じ応答内で取得し、別の大量取得API呼び出しを避けます。PBFを手動追加した場合のみ、Web Workerでosmixを読み込みます。<br>探索計算：ブラウザ内の双方向Dijkstra法と、複数CPU Workerでの上位経路計算（Workerが使えない場合はメインスレッドの分割処理へ自動フォールバック）。Windows優先モードでは探索を短い時間単位に分割し、枝アニメーションを低fps・低解像度・粒子なしで描画してほかのアプリにCPU時間を譲ります。ブラウザからWindowsのプロセス優先度そのものは変更しません。外部ルート計算APIは使いません。探索枝は1.5倍（0.125°→0.1875°）に拡大済みの地理チャンク単位でIndexedDBへ保存し、表示範囲だけ専用Canvasへ描画します。見つかった異なるルートは形状・検索日時・検索所要時間・任意名をIndexedDBのルートライブラリへ保存し、クリックで再表示できます。Canvasは画面サイズのピクセル寸法を明示し、Firefoxでも0×0に縮まないようにしています。画面外の枝は座標・方向・開始時刻・成長時間を保持し、表示時に復元します。<br>自動取得にはインターネット接続とOverpass APIの応答が必要です。公開APIの混雑・利用制限・HTTP 502/503/504・CORS・オフライン時は自動取得できない場合があります。確定ルート表示を分離し、POST本文はCORS事前確認を増やしにくい形式で送信します。その場合はエラーを画面に表示します。ブラウザの保存容量やプライベートモードではキャッシュが保存されない場合があります。フェリーはOSMに登録された route=ferry の航路wayおよびferry route relationを対象にします。運航日・時刻表・欠航・乗船待ち・車両積載条件の最新確認は行いません。一般船舶の自由航行可能海域や海図上の危険物・水深・潮流を扱う航海ナビではありません。所要時間はOSMのmaxspeed（登録がある場合）・道路種別・徒歩速度・フェリーdurationから算出した幅のある推定です。ライブ交通量、信号待ち、リアルな速度変化、通行止め、時間帯規制、ターン制限は完全には反映されないため、到着時刻の保証ではありません。</div>
 </section>
-<div class="mapwrap"><div id="map"></div><div class="mapfailure" id="mapFailure" role="alert" aria-live="polite" hidden><button class="mapfailure-close" id="closeMapFailure" type="button" aria-label="エラー表示を閉じる" onclick="document.getElementById('mapFailure').hidden=true">閉じる ×</button><strong>地図を読み込めません</strong><span id="mapFailureText">地図タイルの取得に失敗しました。</span><div class="mapfailure-actions"><button id="retryMap" type="button" onclick="location.reload()">再読み込み</button></div></div><div class="mapbadge" id="mapBadge">NEON NAV v65 · READY · 地点を設定してください</div><div class="mapactions"><button id="mapTheme">地図切替</button><button id="zoomIn" aria-label="拡大">＋</button><button id="zoomOut" aria-label="縮小">－</button><button id="mapHome">⌂ 初期表示</button><button id="mapSaveButton" title="現在の地図位置とルートを保存">💾 保存</button></div><div class="mapnote" id="mapnote">地図をクリックして地点を配置 · 緑 S / オレンジ G · 画面内 0 枝 / 全保存 0 枝</div></div>
+<div class="mapwrap"><div id="map"></div><div class="mapfailure" id="mapFailure" role="alert" aria-live="polite" hidden><button class="mapfailure-close" id="closeMapFailure" type="button" aria-label="エラー表示を閉じる" onclick="document.getElementById('mapFailure').hidden=true">閉じる ×</button><strong>地図を読み込めません</strong><span id="mapFailureText">地図タイルの取得に失敗しました。</span><div class="mapfailure-actions"><button id="retryMap" type="button">地図タイルを再取得</button></div></div><div class="mapbadge" id="mapBadge">NEON NAV v67 · READY · 地点を設定してください</div><div class="mapactions"><button id="mapTheme">地図切替</button><button id="zoomIn" aria-label="拡大">＋</button><button id="zoomOut" aria-label="縮小">－</button><button id="mapHome">⌂ 初期表示</button><button id="mapSaveButton" title="現在の地図位置とルートを保存">💾 保存</button></div><div class="mapnote" id="mapnote">地図をクリックして地点を配置 · 緑 S / オレンジ G · 画面内 0 枝 / 全保存 0 枝</div></div>
 </main>
 
 <section class="public-licenses" aria-label="著作権とライセンス">
@@ -469,7 +579,7 @@ body[data-graphics-profile="eco"] .ranked-route,body[data-graphics-profile="eco"
    <p class="public-license-small">OSM由来データはODbL 1.0です。Nominatim・Overpass・地図タイルの各公開サーバーには別個の利用ポリシー・容量制限があります。詳細はパッケージ内の THIRD_PARTY_NOTICES.md を確認してください。</p>
   </div>
  </details>
- <div class="public-license-copy">NEON NAV v65 · © 2026 NEON NAV Project · <a href="./THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer">第三者ライセンス一覧</a></div>
+ <div class="public-license-copy">NEON NAV v67 · © 2026 NEON NAV Project · <a href="./THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer">第三者ライセンス一覧</a></div>
 </section>
 
 <script>
@@ -514,10 +624,19 @@ async function loadLeaflet(){
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bindSidebarToggle,{once:true});
  else bindSidebarToggle();
  const $=id=>document.getElementById(id);
+ const SYSTEM_SETTINGS_KEY="neon-nav-system-settings-v67";
+ const systemSettings={theme:"light",density:"normal",motion:"full",graphicsProfile:"auto",maxFps:"auto",dprCap:"auto",particles:8,saveMode:"balanced",cacheMode:"balanced",zoomTiles:true};
+ function loadSystemSettings(){try{const raw=JSON.parse(localStorage.getItem(SYSTEM_SETTINGS_KEY)||"{}");if(raw&&typeof raw==="object")Object.assign(systemSettings,raw);}catch(e){console.info("NEON NAV settings restore skipped",e);}}
+ function saveSystemSettings(){try{localStorage.setItem(SYSTEM_SETTINGS_KEY,JSON.stringify(systemSettings));}catch(e){console.warn("NEON NAV settings save",e);}}
+ function applySystemAppearance(){
+  document.body.dataset.uiTheme=systemSettings.theme||"light";document.body.dataset.density=systemSettings.density||"normal";document.body.dataset.motion=systemSettings.motion||"full";
+  const themeMeta=document.querySelector('meta[name="theme-color"]');if(themeMeta)themeMeta.content=systemSettings.theme==="light"?"#ffffff":(systemSettings.theme==="midnight"?"#17143c":"#121923");
+ }
+ loadSystemSettings();applySystemAppearance();
  function requestedParticlePointCount(){
   const el=$("drawSlots"),raw=String(el?.value??"8").trim(),value=Number(raw);
   if(!raw||!Number.isFinite(value))return 8;
-  return Math.max(1,Math.min(64,Math.round(value)));
+  return Math.max(1,Math.min(256,Math.round(value)));
  }
  // Adaptive graphics presets: keep the route algorithms intact while scaling
  // only render cadence, canvas resolution, particles and worker concurrency.
@@ -529,12 +648,15 @@ async function loadLeaflet(){
  }
  function applyGraphicsProfile(value){
   const select=$("graphicsPreset"),requested=value||select?.value||"auto",profile=resolveGraphicsProfile(requested);currentGraphicsProfile=profile;
+  systemSettings.graphicsProfile=requested;
+  if($("systemGraphics")&&$("systemGraphics").value!==requested)$("systemGraphics").value=requested;
   const low=profile==="eco",high=profile==="high";document.body.dataset.graphicsProfile=profile;
   if($("windowsFriendly"))$("windowsFriendly").checked=low;
   if($("maxPerformance"))$("maxPerformance").checked=high;
-  if($("hardwareStatus"))$("hardwareStatus").textContent=`${profile.toUpperCase()} · ${low?"18fps / DPR 1.0 / 粒子最大4点 / Worker 1基":(high?"50fps / DPR最大1.5 / 粒子最大64点 / Worker最大4基":"30fps / DPR最大1.25 / 粒子最大24点 / Worker最大2基")} · 描画点の指定 ${requestedParticlePointCount()}点`;
+  if($("hardwareStatus"))$("hardwareStatus").textContent=`${profile.toUpperCase()} · ${low?"18fps / DPR 1.0 / Worker 1基":(high?"50fps / DPR最大1.5 / Worker最大4基":"30fps / DPR最大1.25 / Worker最大2基")} · 描画点 ${requestedParticlePointCount()}点/枝（表示中の枝へ均等配分）`;
   if($("graphicsStatus"))$("graphicsStatus").textContent=requested==="auto"?`自動判定：${profile} · 端末性能に合わせて負荷を調整`:`手動設定：${profile} · 描画品質と処理量を連動調整`;
   window.dispatchEvent(new CustomEvent("neon-graphics-profile-change",{detail:{profile}}));
+  saveSystemSettings();
  }
  $("graphicsPreset")?.addEventListener("change",e=>applyGraphicsProfile(e.target.value));
  let pbfCacheDbPromise=null; // Initialize before any cache UI callback can run.
@@ -642,26 +764,66 @@ async function loadLeaflet(){
   _neonPump:function(){
    if(this._neonPumping)return;this._neonPumping=true;
    try{
+    // Discard stale requests immediately after a pan/zoom; do not let them sit
+    // ahead of newly visible tiles in the center-priority queue.
+    if(this._neonQueue.length)this._neonQueue=this._neonQueue.filter(job=>job.tile.isConnected&&job.generation===this._neonGeneration&&!job.finished);
     while(this._neonActive.size<this._neonMaxConcurrent&&this._neonQueue.length){
      this._neonQueue.sort((a,b)=>this._neonPriority(a.coords)-this._neonPriority(b.coords)||a.sequence-b.sequence);
      const job=this._neonQueue.shift();
      if(job.generation!==this._neonGeneration||!job.tile.isConnected){try{job.done(null,job.tile);}catch(_){}continue;}
      this._neonActive.add(job);
+     const clearTileTimers=()=>{if(job.attemptTimer){clearTimeout(job.attemptTimer);job.attemptTimer=null;}if(job.retryTimer){clearTimeout(job.retryTimer);job.retryTimer=null;}};
      const finish=error=>{
-      if(job.finished)return;job.finished=true;job.tile.onload=null;job.tile.onerror=null;this._neonActive.delete(job);
+      if(job.finished)return;job.finished=true;clearTileTimers();job.tile.onload=null;job.tile.onerror=null;this._neonActive.delete(job);
       try{job.done(error||null,job.tile);}finally{this._neonProgress();this._neonPump();}
      };
-     job.tile.onload=()=>finish(null);job.tile.onerror=()=>finish(new Error('Map tile request failed'));
      const distance=this._neonPriority(job.coords);
      try{job.tile.fetchPriority=distance<=1?'high':distance<=9?'auto':'low';}catch(_){}
-     try{job.tile.src=this.getTileUrl(job.coords);}catch(error){finish(error);}
+     const retryOrFinish=(attempt,error)=>{
+      if(job.finished||job.attempts!==attempt)return;
+      if(job.attemptTimer){clearTimeout(job.attemptTimer);job.attemptTimer=null;}
+      job.tile.onload=null;job.tile.onerror=null;
+      if(attempt<3&&job.generation===this._neonGeneration&&job.tile.isConnected){
+       // Retry temporary HTTP/DNS/CDN failures and silent/stalled image loads.
+       job.tile.removeAttribute('src');
+       job.retryTimer=setTimeout(()=>{job.retryTimer=null;if(job.generation===this._neonGeneration&&job.tile.isConnected)startAttempt();else finish(new Error('Map tile left the viewport before retry'));},300*attempt);
+      }else if(!job.fallbackAttempted&&this.options.neonUseHotFallback&&job.generation===this._neonGeneration&&job.tile.isConnected){
+       // A single-tile outage must not leave a blank square when the main style
+       // is otherwise healthy. Retry this tile once against the configured HOT
+       // fallback, while keeping the normal global fallback logic intact.
+       job.fallbackAttempted=true;job.attempts=0;job.tile.removeAttribute('src');startAttempt();
+      }else finish(error||new Error('Map tile request failed after retries and fallback'));
+     };
+     const startAttempt=()=>{
+      if(job.finished)return;
+      job.attempts=(job.attempts||0)+1;
+      const attempt=job.attempts;
+      job.tile.onload=()=>{
+       if(job.attempts!==attempt)return;
+       if(job.fallbackAttempted&&!this._neonHotAttributionAdded){
+        this._neonHotAttributionAdded=true;
+        try{this._map?.attributionControl?.addAttribution?.(tileSources[1].options.attribution);}catch(_){}
+       }
+       finish(null);
+      };
+      job.tile.onerror=()=>retryOrFinish(attempt,new Error(`Map tile request failed (attempt ${attempt}/3)`));
+      job.attemptTimer=setTimeout(()=>retryOrFinish(attempt,new Error(`Map tile request timed out after ${attempt}/3 attempts`)),15000);
+      try{
+       const z=Number(job.coords.z),worldTiles=2**z,wrappedX=((Number(job.coords.x)%worldTiles)+worldTiles)%worldTiles,wrappedY=Number(job.coords.y);
+       const url=job.fallbackAttempted
+        ? tileSources[1].url.replace('{s}',tileSources[1].options.subdomains[Math.abs(wrappedX+wrappedY)%tileSources[1].options.subdomains.length]).replace('{z}',z).replace('{x}',wrappedX).replace('{y}',wrappedY)
+        : this.getTileUrl(job.coords);
+       job.tile.src=url;
+      }catch(error){retryOrFinish(attempt,error);}
+     };
+     startAttempt();
     }
    }finally{this._neonPumping=false;}
   },
   onRemove:function(map){
    this._neonGeneration++;
    const queued=this._neonQueue.splice(0);for(const job of queued){try{job.done(null,job.tile);}catch(_){}}
-   for(const job of this._neonActive){job.finished=true;job.tile.onload=null;job.tile.onerror=null;try{job.tile.src=L.Util.emptyImageUrl;}catch(_){}}
+   for(const job of this._neonActive){job.finished=true;if(job.attemptTimer)clearTimeout(job.attemptTimer);if(job.retryTimer)clearTimeout(job.retryTimer);job.tile.onload=null;job.tile.onerror=null;try{job.tile.src=L.Util.emptyImageUrl;}catch(_){}}
    this._neonActive.clear();this._neonProgress();
    return L.TileLayer.prototype.onRemove.call(this,map);
   }
@@ -671,7 +833,7 @@ async function loadLeaflet(){
   tileGeneration++;const generation=tileGeneration;if(tileTimer)clearTimeout(tileTimer);if(activeTiles){map.removeLayer(activeTiles);activeTiles=null;}
   tileIndex=index;const source=tileSources[index];$("mapFailure").hidden=true;badge("LOADING MAP · "+source.name);
   let loaded=0,errors=0,settled=false,fallbackStarted=false;
-  const layer=new ProgressiveTileLayer(source.url,{maxZoom:19,opacity:1,updateWhenIdle:true,updateWhenZooming:false,keepBuffer:0,neonMaxConcurrent:3,...source.options});activeTiles=layer;
+  const layer=new ProgressiveTileLayer(source.url,{maxZoom:19,opacity:1,updateWhenIdle:false,updateWhenZooming:systemSettings.zoomTiles!==false,updateInterval:120,keepBuffer:1,neonMaxConcurrent:3,neonUseHotFallback:index===0,...source.options});activeTiles=layer;
   layer.on("neonqueueprogress",e=>{if(generation===tileGeneration&&!settled)badge(`MAP LOADING · ${source.name} · ${loaded} tiles · ${e.active} active / ${e.queued} queued`);});
   const fallbackOrReport=message=>{
    if(generation!==tileGeneration||fallbackStarted)return;
@@ -705,7 +867,7 @@ async function loadLeaflet(){
     $("mapFailureText").textContent=`地図の読み込みが遅れています（成功 ${loaded} 枚 / 失敗 ${errors} 枚）。通信状態を確認してください。`;
     badge(`MAP PARTIAL · ${source.name} · ${loaded} tiles`);
    }
-  },18000);
+  },75000);
  }
  function showMapError(msg){$("mapFailure").hidden=false;$("mapFailureText").textContent=msg;badge("MAP UNAVAILABLE");}
  L.control.attribution({prefix:'<a href="https://leafletjs.com/" target="_blank" rel="noopener noreferrer">Leaflet</a> · <a href="https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE" target="_blank" rel="noopener noreferrer">BSD-2-Clause</a>'}).addTo(map);addTiles(0);
@@ -746,10 +908,10 @@ async function loadLeaflet(){
   constructor(map,chunkSize=.1875){
    this.map=map;this.chunkSize=chunkSize;this.count=0;this.visibleCount=0;this.nextId=1;
    this.runId=this.newRunId();this.allChunkKeys=new Set();this.pendingByChunk=new Map();
-   this.writeQueue=[];this.inFlightKeys=new Set();this.flushTimer=0;this.flushPromise=Promise.resolve();this.flushing=false;this.storageState='opening';
+   this.writeQueue=[];this.inFlightKeys=new Set();this.flushTimer=0;this.flushPromise=Promise.resolve();this.flushing=false;this.storageState='opening';this.savedRecordCount=0;this.lastSaveAt=0;
    this.loadedChunks=new Map();this.loadingChunks=new Map();this.chunkLoadQueue=[];this.chunkLoadQueued=new Set();this.activeChunkLoads=0;this.visibleKeys=[];this.visibleKeySet=new Set();this.visibleRecords=new Map();this.activeRecords=new Map();this.visibleRange=null;this.viewToken=0;
-   this.maxCachedChunks=24;this.maxVisibleChunks=28;this.maxRecordsPerChunk=5000;this.raf=0;this.drawTimer=0;this.disposed=false;this.staticCount=0;
-   this.profile=currentGraphicsProfile||"balanced";this.frameInterval=this.profile==="eco"?1000/18:(this.profile==="high"?1000/50:1000/30);this.lastDrawAt=0;this.drawCostAvg=0;this.adaptiveScale=1;this.adaptiveParticleScale=1;this.lastNoteAt=0;this.lastNoteText="";this.lastFrameCostCheck=0;
+   this.maxCachedChunks=24;this.maxVisibleChunks=28;this.maxRecordsPerChunk=5000;this.raf=0;this.drawTimer=0;this.rebuildFrame=0;this.rebuildToken=0;this.disposed=false;this.staticCount=0;this.cacheMode=systemSettings.cacheMode||"balanced";this.customDprCap=systemSettings.dprCap==="auto"?0:Number(systemSettings.dprCap)||0;
+   this.profile=currentGraphicsProfile||"balanced";this.frameInterval=Number(systemSettings.maxFps)>0?1000/Number(systemSettings.maxFps):(this.profile==="eco"?1000/18:(this.profile==="high"?1000/50:1000/30));this.lastDrawAt=0;this.drawCostAvg=0;this.adaptiveScale=1;this.adaptiveParticleScale=1;this.lastNoteAt=0;this.lastNoteText="";this.lastFrameCostCheck=0;
    this.pane=map.createPane('growthCanvasPane');this.pane.style.zIndex='580';this.pane.style.pointerEvents='none';this.pane.style.visibility='hidden';this.pane.style.background='transparent';
    this.canvas=document.createElement('canvas');this.canvas.className='neon-road-growth-canvas';
    Object.assign(this.canvas.style,{position:'absolute',left:'0px',top:'0px',width:'1px',height:'1px',display:'block',pointerEvents:'none',background:'transparent',opacity:'1',mixBlendMode:'normal'});
@@ -774,7 +936,7 @@ async function loadLeaflet(){
    map.on('moveend zoomend viewreset',this._onView);map.on('resize',this._onResize);
    this._onGraphics=event=>{
     this.profile=event.detail?.profile||currentGraphicsProfile;
-    this.frameInterval=this.profile==="eco"?1000/18:(this.profile==="high"?1000/50:1000/30);
+    this.frameInterval=Number(systemSettings.maxFps)>0?1000/Number(systemSettings.maxFps):(this.profile==="eco"?1000/18:(this.profile==="high"?1000/50:1000/30));
     if(this.drawTimer){clearTimeout(this.drawTimer);this.drawTimer=0;}
     if(this.raf){cancelAnimationFrame(this.raf);this.raf=0;}
     this.resize();
@@ -808,7 +970,7 @@ async function loadLeaflet(){
    }).then(db=>{this.db=db;this.storageState='IndexedDB';this.updateNote();if(this.writeQueue.length)this.flushPending();return db;}).catch(err=>{this.useMemoryFallback(err);return null;});
   }
   resize(){
-   const size=this.map.getSize(),cap=this.profile==="eco"?1:(this.profile==="high"?1.5:1.25),adaptive=this.adaptiveScale||1,dpr=Math.max(.85,Math.min(cap,window.devicePixelRatio||1,cap*adaptive));this.dpr=dpr;
+   const size=this.map.getSize(),profileCap=this.profile==="eco"?1:(this.profile==="high"?1.5:1.25),cap=this.customDprCap>0?Math.max(.85,Math.min(2,this.customDprCap)):profileCap,adaptive=this.adaptiveScale||1,dpr=Math.max(.85,Math.min(cap,window.devicePixelRatio||1,cap*adaptive));this.dpr=dpr;
    const w=Math.max(1,Math.round(size.x)),h=Math.max(1,Math.round(size.y)),bw=Math.max(1,Math.round(w*dpr)),bh=Math.max(1,Math.round(h*dpr));
    this.canvas.width=bw;this.canvas.height=bh;this.canvas.style.width=w+'px';this.canvas.style.height=h+'px';
    this.staticCanvas.width=bw;this.staticCanvas.height=bh;
@@ -929,20 +1091,24 @@ async function loadLeaflet(){
      this.writeQueue.push(rec);
     }
    }
-   if(this.writeQueue.length>=2048&&!this.flushing)this.flushPending();else this.scheduleFlush();
+   if(this.writeQueue.length>=768&&!this.flushing)this.flushPending();else this.scheduleFlush();
    if((this.count&127)===0)this.updateNote();if((this.count&255)===0)this.trimCache();this.schedule();
   }
-  scheduleFlush(){if(this.flushTimer||this.storageState==='memory fallback'||this.storageState==='memory only')return;this.flushTimer=setTimeout(()=>{this.flushTimer=0;this.flushPending();},450);}
+  scheduleFlush(){
+   if(this.flushTimer||this.storageState==='memory fallback'||this.storageState==='memory only')return;
+   const delays={fast:55,balanced:150,quiet:420},delay=this.writeQueue.length>=512?0:(delays[systemSettings.saveMode]??150);
+   this.flushTimer=setTimeout(()=>{this.flushTimer=0;this.flushPending();},delay);
+  }
   flushPending(){
    if(this.flushTimer){clearTimeout(this.flushTimer);this.flushTimer=0;}
    if(!this.writeQueue.length||this.storageState==='memory fallback'||this.storageState==='memory only')return this.flushPromise;
    if(this.flushing)return this.flushPromise;
-   const batch=this.writeQueue.splice(0,2048);for(const rec of batch)this.inFlightKeys.add(rec.key);
+   const batch=this.writeQueue.splice(0,4096);for(const rec of batch)this.inFlightKeys.add(rec.key);
    this.flushing=true;
    this.flushPromise=(async()=>{
     const db=await this.dbPromise;if(!db)throw new Error('IndexedDBを利用できないためメモリ保存へ切り替えました');
     await new Promise((resolve,reject)=>{const tx=db.transaction('segments','readwrite'),store=tx.objectStore('segments');for(const rec of batch)store.put(rec);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('チャンク保存失敗'));tx.onabort=()=>reject(tx.error||new Error('チャンク保存中断'));});
-    const committed=new Set(batch.map(x=>x.key));for(const key of committed)this.inFlightKeys.delete(key);
+    const committed=new Set(batch.map(x=>x.key));for(const key of committed)this.inFlightKeys.delete(key);this.savedRecordCount+=batch.length;this.lastSaveAt=Date.now();
     for(const [chunk,list] of this.pendingByChunk){const remain=list.filter(x=>!committed.has(x.key)||this.loadingChunks.has(chunk));if(remain.length)this.pendingByChunk.set(chunk,remain);else this.pendingByChunk.delete(chunk);}
     this.storageState='IndexedDB';this.updateNote();
    })().catch(err=>{
@@ -964,19 +1130,37 @@ async function loadLeaflet(){
    this.rebuildStatic(performance.now());this.trimCache();this.schedule();
   }
   rebuildStatic(now){
-   this.clearStatic();this.activeRecords.clear();const groups=new Map();
-   for(const rec of this.visibleRecords.values()){
-    if(now>=rec.start+rec.duration){const p=this.project(rec);let list=groups.get(rec.color);if(!list)groups.set(rec.color,list=[]);list.push([p._px1,p._py1,p._px2,p._py2]);this.staticCount++;}
-    else this.activeRecords.set(rec.id,rec);
-   }
-   this.drawGroups(this.staticCtx,groups);
+   // Projection of a large explored network used to run in one synchronous loop
+   // after zoomend. Slice it into short animation-frame batches so map tiles,
+   // touch input and scrolling remain responsive even with a very large result.
+   const token=++this.rebuildToken;
+   if(this.rebuildFrame){cancelAnimationFrame(this.rebuildFrame);this.rebuildFrame=0;}
+   this.clearStatic();this.activeRecords.clear();
+   const records=[...this.visibleRecords.values()];let index=0;
+   const paintSlice=()=>{
+    this.rebuildFrame=0;if(this.disposed||token!==this.rebuildToken)return;
+    const started=performance.now(),groups=new Map();let count=0;
+    const budget=this.profile==="eco"?2.5:4.5;
+    while(index<records.length&&count<700&&performance.now()-started<budget){
+     const rec=records[index++];count++;
+     if(!rec)continue;
+     if(now>=rec.start+rec.duration){
+      const p=this.project(rec);let list=groups.get(rec.color);if(!list)groups.set(rec.color,list=[]);list.push([p._px1,p._py1,p._px2,p._py2]);this.staticCount++;
+     }else this.activeRecords.set(rec.id,rec);
+    }
+    if(groups.size)this.drawGroups(this.staticCtx,groups);
+    if(index<records.length){this.rebuildFrame=requestAnimationFrame(paintSlice);}
+    else{this.rebuildFrame=0;this.schedule();this.updateNote();}
+   };
+   if(records.length)this.rebuildFrame=requestAnimationFrame(paintSlice);
+   else{this.staticCount=0;this.schedule();}
   }
   enqueueChunkLoad(chunk){
    if(this.disposed||this.loadedChunks.has(chunk)||this.loadingChunks.has(chunk)||this.chunkLoadQueued.has(chunk))return;
    this.chunkLoadQueue.push(chunk);this.chunkLoadQueued.add(chunk);this.pumpChunkLoads();
   }
   pumpChunkLoads(){
-   const cap=this.profile==="eco"?1:(this.profile==="high"?3:2);
+   const cap=this.cacheMode==="minimal"?1:(this.cacheMode==="wide"?4:(this.profile==="eco"?1:(this.profile==="high"?3:2)));
    while(!this.disposed&&this.activeChunkLoads<cap&&this.chunkLoadQueue.length){
     const key=this.chunkLoadQueue.shift();this.chunkLoadQueued.delete(key);
     if(this.loadedChunks.has(key)||this.loadingChunks.has(key))continue;
@@ -1052,7 +1236,7 @@ async function loadLeaflet(){
    // fetched again from IndexedDB after the next redraw.
    if(this.storageState==='memory fallback'||this.storageState==='memory only')return;
    const lowLoad=Boolean(document.getElementById("windowsFriendly")?.checked),highPerf=Boolean(document.getElementById("maxPerformance")?.checked);
-   const maxChunks=lowLoad?12:(highPerf?48:this.maxCachedChunks),maxRecords=lowLoad?22000:(highPerf?85000:45000);
+   const maxChunks=this.cacheMode==="minimal"?10:(this.cacheMode==="wide"?64:(lowLoad?12:(highPerf?48:this.maxCachedChunks))),maxRecords=this.cacheMode==="minimal"?18000:(this.cacheMode==="wide"?140000:(lowLoad?22000:(highPerf?85000:45000)));
    const visible=new Set(this.visibleKeys);let total=0;for(const bucket of this.loadedChunks.values())total+=bucket.length;
    for(const key of this.loadedChunks.keys()){
     if(this.loadedChunks.size<=maxChunks&&total<=maxRecords)break;
@@ -1072,9 +1256,13 @@ async function loadLeaflet(){
    if(this.canvas.width!==expectedW||this.canvas.height!==expectedH){this.resize();this.refreshVisible(true);}
    L.DomUtil.setPosition(this.canvas,this.map.containerPointToLayerPoint([0,0]));ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.clearRect(0,0,size.x,size.y);
    const dynamicGroups=new Map(),completedGroups=new Map(),particleGroups=new Map(),done=[];let activeVisible=0,hasFuture=false,particleCount=0;
-   const userSlots=requestedParticlePointCount(),profileCap=this.profile==="eco"?4:(this.profile==="high"?64:24);
-   const slots=Math.max(1,Math.min(userSlots,profileCap,Math.ceil(userSlots*this.adaptiveParticleScale)));
+   const userSlots=requestedParticlePointCount(),slots=Math.max(1,Math.min(userSlots,Math.ceil(userSlots*this.adaptiveParticleScale)));
    const particleBudget=this.profile==="eco"?1800:(this.profile==="high"?18000:8500);
+   // Allocate the same particle count to every currently growing branch. The
+   // total frame budget is divided fairly instead of letting early records
+   // consume all particles and leaving later branches bare.
+   let particleBranchCount=0;for(const rec of this.activeRecords.values())if(now>=rec.start&&now<rec.start+rec.duration)particleBranchCount++;
+   const fairParticleSlots=Math.min(slots,Math.floor(particleBudget/Math.max(1,particleBranchCount)));
    for(const [id,rec] of this.activeRecords){
     if(now<rec.start){hasFuture=true;continue;}
     const t=Math.max(0,Math.min(1,(now-rec.start)/rec.duration)),p=this.project(rec),eased=1-Math.pow(1-t,2);
@@ -1083,8 +1271,8 @@ async function loadLeaflet(){
     else{
      let list=dynamicGroups.get(rec.color);if(!list)dynamicGroups.set(rec.color,list=[]);list.push([p._px1,p._py1,x2,y2]);
      let dots=particleGroups.get(rec.color);if(!dots)particleGroups.set(rec.color,dots=[]);
-     const drawNow=Math.min(slots,Math.max(0,particleBudget-particleCount));
-     for(let i=0;i<drawNow;i++){const f=eased*(i+1)/(drawNow+1);dots.push([p._px1+(p._px2-p._px1)*f,p._py1+(p._py2-p._py1)*f,i===drawNow-1?2.8:1.8]);particleCount++;}
+     const drawNow=fairParticleSlots;
+     for(let i=0;i<drawNow;i++){const f=eased*(i+1)/(drawNow+1);dots.push([p._px1+(p._px2-p._px1)*f,p._py1+(p._py2-p._py1)*f,i===drawNow-1?2.8:1.8]);}
      activeVisible++;
     }
    }
@@ -1117,17 +1305,64 @@ async function loadLeaflet(){
    if(changed||particleChanged)this.schedule();
    return changed||particleChanged;
   }
-  updateNote(force=false){const el=document.getElementById('mapnote');if(!el)return;const now=performance.now();if(!force&&now-this.lastNoteAt<500)return;this.lastNoteAt=now;const pending=this.writeQueue.length,store=this.storageState==='IndexedDB'?'IndexedDB保存':(this.storageState==='opening'?'保存準備中':'メモリ表示のみ'),text=`画面内 ${this.visibleCount.toLocaleString()} 枝 · 累計 ${this.count.toLocaleString()} 枝 · 地域チャンク ${this.allChunkKeys.size.toLocaleString()} · ${store}${pending?' · 保存待ち '+pending.toLocaleString():''}`;if(text!==this.lastNoteText){el.textContent=text;this.lastNoteText=text;}}
+  updateNote(force=false){const el=document.getElementById('mapnote');if(!el)return;const now=performance.now();if(!force&&now-this.lastNoteAt<500)return;this.lastNoteAt=now;const pending=this.writeQueue.length,inflight=this.inFlightKeys.size,store=this.storageState==='IndexedDB'?'IndexedDB保存':(this.storageState==='opening'?'保存準備中':'メモリ表示のみ'),failure=this.storageError?.message?` · 保存注意：${this.storageError.message}`:'',text=`画面内 ${this.visibleCount.toLocaleString()} 枝 · 累計 ${this.count.toLocaleString()} 枝 · 地域チャンク ${this.allChunkKeys.size.toLocaleString()} · ${store}${pending||inflight?' · 保存待ち '+pending.toLocaleString()+' / 書込中 '+inflight.toLocaleString():''}${failure}`;if(text!==this.lastNoteText){el.textContent=text;this.lastNoteText=text;}}
   deleteRun(run){if(!this.db||!run)return;try{const tx=this.db.transaction('segments','readwrite'),idx=tx.objectStore('segments').index('run'),req=idx.openKeyCursor(IDBKeyRange.only(run));req.onsuccess=()=>{const c=req.result;if(c){tx.objectStore('segments').delete(c.primaryKey);c.continue();}};}catch(e){}}
   clear(){
-   const oldRun=this.runId;this.runId=this.newRunId();this.count=0;this.visibleCount=0;this.nextId=1;this.allChunkKeys.clear();this.pendingByChunk.clear();this.writeQueue=[];this.loadedChunks.clear();this.loadingChunks.clear();this.visibleKeys=[];this.visibleKeySet.clear();this.visibleRecords.clear();this.activeRecords.clear();this.viewToken++;this.clearStatic();
+   const oldRun=this.runId;this.rebuildToken++;if(this.rebuildFrame){cancelAnimationFrame(this.rebuildFrame);this.rebuildFrame=0;}this.runId=this.newRunId();this.count=0;this.visibleCount=0;this.nextId=1;this.allChunkKeys.clear();this.pendingByChunk.clear();this.writeQueue=[];this.loadedChunks.clear();this.loadingChunks.clear();this.visibleKeys=[];this.visibleKeySet.clear();this.visibleRecords.clear();this.activeRecords.clear();this.viewToken++;this.clearStatic();
    this.pane.style.visibility='hidden';this.flushPromise.then(()=>this.deleteRun(oldRun));this.refreshVisible(true);this.updateNote();this.schedule();
   }
-  destroy(){this.disposed=true;if(this.flushTimer)clearTimeout(this.flushTimer);if(this.drawTimer)clearTimeout(this.drawTimer);this.flushPending();if(this.raf)cancelAnimationFrame(this.raf);this.map.off('moveend zoomend viewreset',this._onView);this.map.off('resize',this._onResize);window.removeEventListener("neon-graphics-profile-change",this._onGraphics);window.removeEventListener('pageshow',this._onPageShow);document.removeEventListener('visibilitychange',this._onVisibility);for(const node of [this.canvas,this.staticCanvas]){node.removeEventListener('contextlost',this._onContextLost);node.removeEventListener('contextrestored',this._onContextRestored);}this.canvas.remove();}
+  destroy(){this.disposed=true;this.rebuildToken++;if(this.rebuildFrame)cancelAnimationFrame(this.rebuildFrame);if(this.flushTimer)clearTimeout(this.flushTimer);if(this.drawTimer)clearTimeout(this.drawTimer);this.flushPending();if(this.raf)cancelAnimationFrame(this.raf);this.map.off('moveend zoomend viewreset',this._onView);this.map.off('resize',this._onResize);window.removeEventListener("neon-graphics-profile-change",this._onGraphics);window.removeEventListener('pageshow',this._onPageShow);document.removeEventListener('visibilitychange',this._onVisibility);for(const node of [this.canvas,this.staticCanvas]){node.removeEventListener('contextlost',this._onContextLost);node.removeEventListener('contextrestored',this._onContextRestored);}this.canvas.remove();}
  }
  const roadCanvas=new ViewportRoadCanvas(map,.1875);
- applyGraphicsProfile($("graphicsPreset")?.value||"auto");
+ function applySystemRenderingSettings(){
+  if(!roadCanvas)return;
+  const profile=roadCanvas.profile||currentGraphicsProfile;
+  const fps=Number(systemSettings.maxFps);roadCanvas.frameInterval=Number.isFinite(fps)&&fps>0?1000/fps:(profile==="eco"?1000/18:(profile==="high"?1000/50:1000/30));
+  roadCanvas.customDprCap=systemSettings.dprCap==="auto"?0:Number(systemSettings.dprCap)||0;
+  roadCanvas.cacheMode=systemSettings.cacheMode||"balanced";
+  roadCanvas.pumpChunkLoads();roadCanvas.resize();roadCanvas.refreshVisible(true);roadCanvas.schedule();
+ }
+ function syncSystemSettingsControls(){
+  const values={systemTheme:systemSettings.theme,systemDensity:systemSettings.density,systemMotion:systemSettings.motion,systemGraphics:systemSettings.graphicsProfile,systemFps:systemSettings.maxFps,systemDpr:systemSettings.dprCap,systemParticles:String(systemSettings.particles),systemSaveMode:systemSettings.saveMode,systemCacheMode:systemSettings.cacheMode,systemZoomTiles:String(systemSettings.zoomTiles!==false)};
+  for(const [id,value] of Object.entries(values)){const el=$(id);if(!el)continue;if(el.type==="checkbox")el.checked=value==="true";else if(value!==undefined)el.value=value;}
+ }
+ async function diagnoseSystemApis(){
+  const probe=document.createElement("canvas"),webgl2=!!(probe.getContext("webgl2")||probe.getContext("webgl")),connection=navigator.connection;
+  const checks=[`通信：${navigator.onLine?"オンライン":"オフライン"}${connection?.effectiveType?` · ${connection.effectiveType}`:""}${connection?.saveData?" · データ節約ON":""}`,`CPUスレッド：${navigator.hardwareConcurrency||"不明"} · 端末メモリ目安：${navigator.deviceMemory?`${navigator.deviceMemory} GB（概算）`:"非公開"}`,`IndexedDB：${window.indexedDB?"利用可能":"利用不可"}`,`Web Worker：${window.Worker?"利用可能":"利用不可"}`,`Canvas 2D：${document.createElement("canvas").getContext("2d")?"利用可能":"利用不可"}`,`WebGL：${webgl2?"利用可能（描画補助として利用可能）":"未対応"} · OffscreenCanvas：${window.OffscreenCanvas?"利用可能":"未対応（通常Canvasで動作）"}`,`Service Worker：${navigator.serviceWorker?"利用可能":"未対応"} · BroadcastChannel：${window.BroadcastChannel?"利用可能":"未対応"}`,`Scheduler API：${navigator.scheduler?.postTask?"利用可能":"未対応（通常スケジューラで動作）"} · requestIdleCallback：${window.requestIdleCallback?"利用可能":"未対応"}`,`OPFS：${navigator.storage?.getDirectory?"利用可能":"未対応（IndexedDBで保存）"} · Storage API：${navigator.storage?.estimate?"利用可能":"未対応"}`];
+  if(navigator.storage?.estimate){try{const e=await navigator.storage.estimate(),usage=Number(e.usage)||0,quota=Number(e.quota)||0;checks.push(`ブラウザ保存領域：約 ${(usage/1048576).toFixed(1)} MB / ${quota?(quota/1048576).toFixed(0)+" MB":"容量情報なし"}${quota?`（${(usage/quota*100).toFixed(1)}%）`:""}`);}catch(e){checks.push("ブラウザ保存領域：見積もり不可");}}
+  $("systemApiStatus").textContent=checks.join("\n");
+ }
+ async function refreshSystemStorageStatus(){
+  const el=$("systemStorageStatus");if(!el)return;
+  const pending=roadCanvas.writeQueue.length,inFlight=roadCanvas.inFlightKeys.size,db=roadCanvas.storageState;
+  let quota="";if(navigator.storage?.estimate){try{const e=await navigator.storage.estimate();quota=` · 使用 ${(Number(e.usage)||0)/1048576<0.1?"0.1未満":((Number(e.usage)||0)/1048576).toFixed(1)} MB / ${e.quota?((Number(e.quota)||0)/1048576).toFixed(0)+" MB":"不明"}`;}catch(e){}}
+  const last=roadCanvas.lastSaveAt?` · 最終保存 ${new Date(roadCanvas.lastSaveAt).toLocaleTimeString()}`:"";
+  const saved=` · 累計保存 ${Number(roadCanvas.savedRecordCount||0).toLocaleString()} 枝`;
+  const error=roadCanvas.storageError?.message?` · 保存エラー：${roadCanvas.storageError.message}`:"";
+  el.textContent=`道路枝の保存：${db}${saved} · 保存待ち ${pending.toLocaleString()} 件 · 書き込み中 ${inFlight.toLocaleString()} 件${last}${quota}${error}`;
+ }
+ function openSystemSettings(){syncSystemSettingsControls();$("systemSettingsDialog").showModal();refreshSystemStorageStatus();diagnoseSystemApis();}
+ $("systemSettingsOpen")?.addEventListener("click",openSystemSettings);
+ $("systemSettingsClose")?.addEventListener("click",()=>$ ("systemSettingsDialog").close());
+ $("systemSettingsDone")?.addEventListener("click",()=>$ ("systemSettingsDialog").close());
+ $("systemSettingsDialog")?.addEventListener("click",event=>{if(event.target===$("systemSettingsDialog"))$("systemSettingsDialog").close();});
+ $("systemTheme")?.addEventListener("change",e=>{systemSettings.theme=e.target.value;applySystemAppearance();saveSystemSettings();});
+ $("systemDensity")?.addEventListener("change",e=>{systemSettings.density=e.target.value;applySystemAppearance();saveSystemSettings();});
+ $("systemMotion")?.addEventListener("change",e=>{systemSettings.motion=e.target.value;applySystemAppearance();saveSystemSettings();});
+ $("systemGraphics")?.addEventListener("change",e=>{systemSettings.graphicsProfile=e.target.value;$("graphicsPreset").value=e.target.value;applyGraphicsProfile(e.target.value);applySystemRenderingSettings();});
+ $("systemFps")?.addEventListener("change",e=>{systemSettings.maxFps=e.target.value;saveSystemSettings();applySystemRenderingSettings();});
+ $("systemDpr")?.addEventListener("change",e=>{systemSettings.dprCap=e.target.value;saveSystemSettings();applySystemRenderingSettings();});
+ $("systemParticles")?.addEventListener("change",e=>{const n=Number(e.target.value);systemSettings.particles=Math.max(1,Math.min(256,Number.isFinite(n)?Math.round(n):8));$("drawSlots").value=String(systemSettings.particles);updateDrawPointLimit?.();saveSystemSettings();});
+ $("systemSaveMode")?.addEventListener("change",e=>{systemSettings.saveMode=e.target.value;saveSystemSettings();roadCanvas.scheduleFlush();refreshSystemStorageStatus();});
+ $("systemCacheMode")?.addEventListener("change",e=>{systemSettings.cacheMode=e.target.value;saveSystemSettings();applySystemRenderingSettings();});
+ $("systemZoomTiles")?.addEventListener("change",e=>{systemSettings.zoomTiles=Boolean(e.target.checked);saveSystemSettings();if(activeTiles){activeTiles.options.updateWhenZooming=systemSettings.zoomTiles;activeTiles.redraw();}});
+ $("systemSaveNow")?.addEventListener("click",async()=>{await roadCanvas.flushPending();await refreshSystemStorageStatus();status(roadCanvas.storageState==="IndexedDB"?"保存待ちの道路枝データを書き込みました。":"IndexedDBへ保存できていません。現在の枝はメモリ内に保持していますが、ページを閉じると失われる可能性があります。設定画面の保存状態と容量を確認してください。");});
+ $("systemPersistStorage")?.addEventListener("click",async()=>{try{const ok=await navigator.storage?.persist?.();status(ok?"ブラウザへ保存領域の永続化を要求し、許可されました。":"ブラウザは永続保存を許可しませんでした。保存容量はブラウザ・OSの管理下です。");}catch(e){status("保存領域の永続化に失敗しました："+e.message);}await refreshSystemStorageStatus();});
+ $("systemCheckApis")?.addEventListener("click",()=>diagnoseSystemApis());
+ syncSystemSettingsControls();applyGraphicsProfile(systemSettings.graphicsProfile||$("graphicsPreset")?.value||"auto");
+ applySystemRenderingSettings();
  window.addEventListener("pagehide",()=>roadCanvas.flushPending(),{capture:true});
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)roadCanvas.flushPending();});
  let startPoint=null,goalPoint=null,startMarker=null,goalMarker=null,displayedRoutePoints=null,pickMode="start",activeRun=null,loadController=null,lastGeo=0;
  let running=false;
  let pendingRouteSearchStartedAt=0;
@@ -1136,7 +1371,7 @@ async function loadLeaflet(){
  function fmtCoord(p){return p[0].toFixed(5)+", "+p[1].toFixed(5);}
  function setPickMode(mode){pickMode=mode;$("pickStart").classList.toggle("active-mode",mode==="start");$("pickGoal").classList.toggle("active-mode",mode==="goal");$("pickModeLabel").textContent=mode==="start"?"● 出発地":"● 目的地";$("pickModeLabel").style.color=mode==="start"?"var(--mint)":"var(--orange)";}
  function markerIcon(color,label){return L.divIcon({className:"",html:`<div style="width:32px;height:32px;border-radius:50%;background:${color};border:3px solid #fff;display:grid;place-items:center;color:#061522;font-weight:950;box-shadow:0 0 0 5px ${color}55,0 0 19px ${color}cc">${label}</div>`,iconSize:[32,32],iconAnchor:[16,16]});}
- function resetStats(){displayedRoutePoints=null;for(const id of ["distance","duration"])$(id).textContent="--";$("nodes").textContent="0";$("branches").textContent="0";$("routeBox").classList.remove("show");$("routeMeta").textContent="";if($("rankedRoutes"))$("rankedRoutes").replaceChildren();$("directions").replaceChildren();progress(0);if($("progressPhase"))$("progressPhase").textContent="待機中";if($("progressEta"))$("progressEta").textContent="残り --";}
+ function resetStats(){displayedRoutePoints=null;for(const id of ["distance","duration"])$(id).textContent="--";$("nodes").textContent="0";$("branches").textContent="0";$("routeBox").classList.remove("show");$("routeMeta").textContent="";if($("rankedRoutes"))$("rankedRoutes").replaceChildren();if($("routeListItems"))$("routeListItems").replaceChildren();if($("routeListOpen"))$("routeListOpen").textContent="☷ ルート一覧（0件）";if($("routeListDialog")?.open)$("routeListDialog").close();$("directions").replaceChildren();progress(0);if($("progressPhase"))$("progressPhase").textContent="待機中";if($("progressEta"))$("progressEta").textContent="残り --";}
  function updateTransport(){const r=activeRun,ok=!!r&&!r.finished,loading=!!loadController;$("pause").disabled=!ok;$("step").disabled=!ok;$("cancel").disabled=!(r||loading);$("cancel").textContent=loading?"■ 取得中止":"■ 中止";$("pause").textContent=r&&r.userPaused?"▶ 再開":"Ⅱ 停止";if($("moreProcess"))$("moreProcess").disabled=!(r&&r.firstRouteShown&&!r.finished&&r.userPaused);}
  function cancelSearch(){if(activeRun){if(activeRun.timer)clearTimeout(activeRun.timer);if(activeRun.watchdogTimer)clearInterval(activeRun.watchdogTimer);if(activeRun.raf)cancelAnimationFrame(activeRun.raf);if(activeRun.autoAbort)activeRun.autoAbort.abort();for(const timer of activeRun.retryTimers?.values?.()||[])clearTimeout(timer);if(activeRun.retryUiTimer)clearInterval(activeRun.retryUiTimer);if(activeRun.routeRefreshTimer)clearTimeout(activeRun.routeRefreshTimer);activeRun.routeCalcAbort?.();for(const worker of activeRun.routeWorkers||[])try{worker.terminate();}catch(e){}}activeRun=null;running=false;searchLayer.clearLayers();routeLayer.clearLayers();finalRouteLayer.clearLayers();roadCanvas.clear();updateTransport();}
  function cancelAll(){if(loadController){loadController.abort();loadController=null;}cancelSearch();}
@@ -1262,17 +1497,14 @@ async function loadLeaflet(){
  // dynamic-import/CSP failure and streams the selected File instead of allocating
  // a second full-size ArrayBuffer on the main thread.
  function localGraphSafetyLimits(){
-  // PBF node coordinates are staged in IndexedDB by v65's worker, so the old
-  // fixed 1.2M in-memory node ceiling is removed. The final routing graph still
-  // needs RAM; keep an adaptive edge budget to protect the browser tab.
-  const memory=Math.max(2,Math.min(16,Number(navigator.deviceMemory)||4));
-  const maxGraphEdges=Math.round(Math.max(360000,Math.min(1400000,memory*140000)));
-  return {maxGraphEdges,memoryClassGB:memory,parserNodeCap:null};
+  // No app-level graph-edge ceiling. The browser/OS still impose physical
+  // memory and typed-array limits, which cannot be raised by web code.
+  return {maxGraphEdges:Infinity,memoryClassGB:null,parserNodeCap:null};
  }
  let pbfTaskCounter=0;
  const yieldToBrowser=()=>new Promise(resolve=>setTimeout(resolve,0));
  function createPbfWorker(){
-  const url=new URL("./pbf-worker.js?v=65&build=20261224a",document.baseURI);
+  const url=new URL("./pbf-worker.js?v=65&build=20261225b",document.baseURI);
   const worker=new Worker(url,{type:"module",name:"NEON-NAV-streaming-PBF-parser-v65"});
   let timer=null;
   const ready=new Promise((resolve,reject)=>{
@@ -1461,8 +1693,8 @@ async function loadLeaflet(){
  async function writeCachedRoadGraph(key,network){
   const db=await openPbfCacheDb();if(!db||!network?.coords?.size||!network?.graph?.size)return false;
   const estimatedBytes=(Number(network.edgeCount)||0)*144+(Number(network.roadNodes)||0)*80;
-  if(estimatedBytes>96*1024*1024)return false;
-  try{if(navigator.storage?.estimate){const estimate=await navigator.storage.estimate(),free=(Number(estimate.quota)||0)-(Number(estimate.usage)||0);if(free>0&&free<estimatedBytes*1.2)return false;}}catch(e){}
+  // No arbitrary cache-size cutoff. IndexedDB/browser quota errors are caught
+  // below and reported as a cache miss rather than truncating the graph.
   return await new Promise(resolve=>{try{const tx=db.transaction("roadGraphs","readwrite");tx.objectStore("roadGraphs").put({key,cacheVersion:3,coords:network.coords,graph:network.graph,reverse:network.reverse,roadNodeIds:network.roadNodeIds,ways:network.ways||0,ferryWays:network.ferryWays||0,roadNodes:network.roadNodes||network.roadNodeIds.size,edgeCount:network.edgeCount||0,sourceWayCount:network.sourceWayCount||0,sourceNodeCount:network.sourceNodeCount||0,sourceFiles:network.sourceFiles||[],routeBBox:network.routeBBox||null,mode:network.mode||"car",weightMode:network.weightMode||"distance",savedAt:Date.now(),estimatedBytes});tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false);}catch(e){resolve(false);}});
  }
  async function writeCachedPbf(url,blob,name,relativePath="",sourceLastModified=null){
@@ -2031,7 +2263,7 @@ ${err?.message||String(err)}`);
        const part=buildRoadGraph(unique,mode,weightMode);
        mergeRoadNetworks(aggregate,part);uniqueWayCount+=unique.length;
        if(aggregate.edgeCount>graphLimits.maxGraphEdges){
-        throw new Error(`この端末の安全な道路グラフ上限（約${graphLimits.maxGraphEdges.toLocaleString()}枝）を超えました。ブラウザを落とさないため解析を停止しました。範囲を絞ったPBFに分けるか、ルート数を減らしてください。端末メモリ目安：${graphLimits.memoryClassGB}GB。`);
+        throw new Error("道路グラフの数値上限に達しました。");
        }
       }
       if(offset+buildBatchSize<source.length)await yieldToBrowser();
@@ -2163,7 +2395,7 @@ ${err?.message||String(err)}`);
  // missing or fails validation; it uses the exact same loaded directed graph/weights.
  async function recoverRouteWithDijkstra(graph,source,target,run){
   const distances=new Map([[source,0]]),parents=new Map(),settled=new Set(),queue=new MinHeap();queue.push([0,source]);
-  let expanded=0;const maxExpanded=350000;
+  let expanded=0;
   while(queue.size){
    if(run.autoAbort.signal.aborted||activeRun!==run)return {cancelled:true,expanded};
    const item=queue.pop();if(!item)break;const [cost,node]=item;
@@ -2182,7 +2414,6 @@ ${err?.message||String(err)}`);
     const phase=$("progressPhase"),eta=$("progressEta");if(phase)phase.textContent="経路の再照合中（Dijkstra）";if(eta)eta.textContent=`追加確認 ${expanded.toLocaleString()} ノード`;
     await new Promise(resolve=>setTimeout(resolve,0));
    }
-   if(expanded>=maxExpanded)return {path:null,expanded,limited:true};
   }
   return {path:null,expanded};
  }
@@ -2316,7 +2547,7 @@ ${err?.message||String(err)}`);
   };
   inspect(run.network.graph);inspect(run.network.reverse);
   if(!reopenNodes.size){run.routeExpansionExhausted=true;return false;}
-  const reopened=run.search.reopen([...reopenNodes].slice(0,120));
+  const reopened=run.search.reopen([...reopenNodes]);
   if(!reopened){run.routeExpansionExhausted=true;return false;}
   run.network.routeBBox=nextBox;run.routeCorridorExpansionLevel=level+1;run.routeExpansionExhausted=false;run.frontierIdle=false;run.idleRoutesRefreshed=false;
   run.lastGraphMutationAt=Date.now();
@@ -2358,13 +2589,16 @@ ${err?.message||String(err)}`);
   if(!event)return;
   const isF=event.side==="F",head=isF?run.forwardHead:run.backwardHead;
   if(isF)run.forwardCount++;else run.backwardCount++;
-  const multiplier=speedMultiplier(),now=performance.now();let launchIndex=0;
+  const multiplier=speedMultiplier(),now=performance.now(),motion=systemSettings.motion||"full";let launchIndex=0;
   for(const branch of event.branches){
    const a=run.network.coords.get(branch.from),b=run.network.coords.get(branch.to);if(!a||!b)continue;
    run.branchCount++;run.renderedCount++;
-   const meters=haversine(a,b),duration=Math.max(110,Math.min(760,180+meters/22))/Math.pow(multiplier,.38);
-   const start=now+launchIndex*(34/Math.pow(multiplier,.35));
-   roadCanvas.add(a,b,start,Math.max(90,duration),branch.highway==="ferry"?3:(!isF?1:0));launchIndex++;
+   const meters=haversine(a,b),baseDuration=Math.max(110,Math.min(760,180+meters/22))/Math.pow(multiplier,.38);
+   // A whole junction fans out together: a tiny capped stagger keeps dense
+   // events readable without making later branches wait seconds behind the first.
+   const stagger=motion==="full"?Math.min(18,launchIndex*1.5):0;
+   const duration=motion==="off"?1:(motion==="reduced"?Math.max(90,baseDuration*.55):Math.max(90,baseDuration));
+   roadCanvas.add(a,b,now+stagger,duration,branch.highway==="ferry"?3:(!isF?1:0));launchIndex++;
   }
   const p=run.network.coords.get(event.head);if(p)head.setLatLng(p);
   requestRegionsNearFrontier(run,event);
@@ -2406,9 +2640,7 @@ ${err?.message||String(err)}`);
    if(fallback.cancelled)return;
    if(fallback.path){path=fallback.path;routeCost=fallback.cost;check=validatePath(path,routeCost);recovered=check.ok;}
    else{
-    const reasonText=fallback.limited
-     ?`再照合上限（${fallback.expanded.toLocaleString()}ノード）に達しました。探索範囲を分割するか道路データを追加してください。`
-     :run.failedRegionIds.size
+    const reasonText=run.failedRegionIds.size
       ?`取得済み道路グラフ内で接続を確認できません。追加道路タイル ${run.failedRegionIds.size} 件が未取得です。道路が存在しないとは断定できません。`
       :`取得済み道路グラフ内に、出発地から目的地まで連続した道路エッジがありません。枝の画面上の交差だけでは道路接続とは判定できません。`;
     $("distance").textContent="接続未確認";$("duration").textContent="算出不可";
@@ -2501,31 +2733,16 @@ ${err?.message||String(err)}`);
  // task and is dispatched to a worker; the animated bidirectional search stays
  // on the UI thread so its existing branch-growth animation remains unchanged.
  function isUnlimitedRouteSearch(){return Boolean($("routeUnlimited")?.checked);}
- function routeSearchSafetyCap(){
-  const memory=Math.max(1,Math.min(16,Number(navigator.deviceMemory)||4));
-  const nodes=Number(activeRun?.network?.roadNodes)||0;
-  let cap=memory<=2?180:memory<=4?420:memory<=8?780:1100;
-  if(nodes>120000)cap=Math.floor(cap*.72);
-  if(nodes>250000)cap=Math.floor(cap*.5);
-  if(nodes>450000)cap=Math.floor(cap*.35);
-  return Math.max(80,Math.min(1100,cap));
- }
- function routeSearchNodeBudget(){
-  const memory=Math.max(1,Math.min(16,Number(navigator.deviceMemory)||4));
-  const nodes=Number(activeRun?.network?.roadNodes)||0;
-  let budget=Math.max(60000,Math.min(520000,memory*62000));
-  if(nodes>250000)budget=Math.floor(budget*.75);
-  if(nodes>450000)budget=Math.floor(budget*.6);
-  return Math.max(50000,budget);
- }
+ function routeSearchSafetyCap(){return Infinity;}
+ function routeSearchNodeBudget(){return Infinity;}
  function requestedRouteCount(){
-  if(isUnlimitedRouteSearch())return routeSearchSafetyCap();
+  if(isUnlimitedRouteSearch())return Infinity;
   const raw=String($("routeLimit")?.value??"10").trim(),n=Number(raw);
-  if(!raw||!Number.isSafeInteger(n)||n<1||n>10000)throw new Error("検索するルート数は1〜10,000本の整数で指定してください。");
+  if(!raw||!Number.isSafeInteger(n)||n<1)throw new Error("検索するルート数は1以上の整数で指定してください。");
   return n;
  }
  function routeDedupThreshold(){const n=Number($("routeDedupThreshold")?.value||.995);return Number.isFinite(n)?Math.max(.8,Math.min(.995,n)):.995;}
- function routeSearchCountLabel(count){return isUnlimitedRouteSearch()?`制限なし（端末安全上限 ${count.toLocaleString()} 本）`:`${count.toLocaleString()} 本`; }
+ function routeSearchCountLabel(count){return count===Infinity?"探索済み道路網の全ルート（上限なし）":`${count.toLocaleString()} 本`; }
  async function buildCompactWorkerGraph(graph,run){
   const lowLoad=Boolean($("windowsFriendly")?.checked),sliceMs=lowLoad?3:7;let checkpoint=performance.now(),work=0;
   const yieldIfNeeded=async()=>{if((++work&255)===0&&performance.now()-checkpoint>=sliceMs){await new Promise(resolve=>setTimeout(resolve,0));checkpoint=performance.now();if(activeRun!==run)throw new DOMException("経路計算を中止しました。","AbortError");}};
@@ -2555,15 +2772,15 @@ ${err?.message||String(err)}`);
   const memorySafeWorkers=Math.max(1,Math.floor(workerMemoryBudget/Math.max(1,estimatedWorkerBytes)));
   const workerCap=(lowLoad||cloneBytes>48*1024*1024||deviceMemory<=4)?1:(highPerf?3:2);
   const workerCount=Math.max(1,Math.min(workerCap,Math.max(1,cores-(lowLoad?0:1)),memorySafeWorkers));run.lastRouteWorkerCount=workerCount;
-  const routeWorkerUrl=new URL("./route-worker.js?v=65&build=20261224a",document.baseURI);
+  const routeWorkerUrl=new URL("./route-worker.js?v=66&build=20261225b",document.baseURI);
   const workers=[];
   try{
-   for(let i=0;i<workerCount;i++){const w=new Worker(routeWorkerUrl,{name:"NEON-NAV-KSP-v65-"+(i+1)});workers.push(w);run.routeWorkers.add(w);}
+   for(let i=0;i<workerCount;i++){const w=new Worker(routeWorkerUrl,{name:"NEON-NAV-KSP-v67-"+(i+1)});workers.push(w);run.routeWorkers.add(w);}
    run.routeCalcAbort=()=>{run.routeCalcToken++;run.routeCalcReject?.(new DOMException("経路計算を中止しました。","AbortError"));for(const w of workers)try{w.terminate();}catch(e){}};
    await Promise.all(workers.map(w=>new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>reject(new Error("経路Workerの初期化がタイムアウトしました。")),15000);
     w.onerror=ev=>{clearTimeout(timer);reject(new Error(ev.message||"経路Workerエラー"));};
-    w.onmessage=ev=>{if(ev.data?.type==="ready"){clearTimeout(timer);if(Number(ev.data.version)!==65){reject(new Error(`古いルートWorkerを検出しました（受信 v${Number(ev.data.version)||0} / 必要 v65）。index.html・route-worker.js・sw.jsを同時に公開してください。`));return;}w.onmessage=null;w.onerror=null;resolve();}};
+    w.onmessage=ev=>{if(ev.data?.type==="ready"){clearTimeout(timer);if(Number(ev.data.version)!==66){reject(new Error(`古いルートWorkerを検出しました（受信 v${Number(ev.data.version)||0} / 必要 v66）。index.html・route-worker.js・sw.jsを同時に公開してください。`));return;}w.onmessage=null;w.onerror=null;resolve();}};
     const single=workers.length===1,o=single?offsets:offsets.slice(),t=single?to:to.slice(),ws=single?weights:weights.slice();
     w.postMessage({type:"init",offsets:o,to:t,weights:ws,sliceMs:lowLoad?2.5:4,yieldMs:lowLoad?12:4},[o.buffer,t.buffer,ws.buffer]);
    })));
@@ -2575,7 +2792,9 @@ ${err?.message||String(err)}`);
      let batchTimer=null;
      const finish=(fn,value)=>{if(settled)return;settled=true;if(batchTimer)clearTimeout(batchTimer);run.routeCalcReject=null;fn(value);};
      const batchTimeout=Math.max(30000,Math.min(180000,tasks.length*15000));
-     batchTimer=setTimeout(()=>{failed=true;finish(reject,new Error(`複数ルート計算が ${Math.round(batchTimeout/1000)} 秒で応答しませんでした。代替計算へ切り替えます。`));},batchTimeout);
+     // Infinite mode intentionally has no app-level calculation timeout.
+     // The user sees the freeze warning before enabling it and can cancel manually.
+     if(Number.isFinite(limit))batchTimer=setTimeout(()=>{failed=true;finish(reject,new Error(`複数ルート計算が ${Math.round(batchTimeout/1000)} 秒で応答しませんでした。代替計算へ切り替えます。`));},batchTimeout);
      run.routeCalcReject=error=>{failed=true;finish(reject,error);};
      const assign=w=>{
       if(failed||next>=tasks.length)return;const taskIndex=next++,task=tasks[taskIndex];
@@ -2586,22 +2805,22 @@ ${err?.message||String(err)}`);
      workers.forEach(assign);
     });
    };
+   run.routeEnumerationComplete=false;
    const firstResults=await runBatch([{start:source,target,blockedEdges:[],blockedNodes:[]}]);
-   if(!firstResults[0])return [];
+   if(!firstResults[0]){run.routeEnumerationComplete=true;return [];}
    const pathKey=edges=>{let a=0x811c9dc5,b=0x9e3779b9;for(let i=0;i<edges.length;i++){const v=Number(edges[i])>>>0;a=Math.imul(a^v,0x01000193);b=Math.imul(b+v,0x85ebca6b);b^=b>>>13;}return `${edges.length}:${(a>>>0).toString(16)}:${(b>>>0).toString(16)}`;};
    const accepted=[firstResults[0]],candidateKeys=new Set(),acceptedKeys=new Set([pathKey(firstResults[0].edgeIndices)]),candidateHeap=[];
-   const deviceMemory=Math.max(1,Math.min(16,Number(navigator.deviceMemory)||4));
    const routeNodeBudget=routeSearchNodeBudget();let acceptedNodeCount=firstResults[0].nodeIndices.length;
    run.routeSearchNodeBudget=routeNodeBudget;run.routeSearchSafetyLimitReached=false;
-   const candidateMemoryBudget=Math.max(8,Math.min(64,deviceMemory*6))*1024*1024;
-   const candidateCap=Math.max(4,Math.min(900,limit*2,Math.floor(candidateMemoryBudget/Math.max(1024,firstResults[0].nodeIndices.length*24))));
+   const candidateCap=Infinity;
    let lastPublishedCount=0,lastPublishedAt=0;
    const publishAccepted=(force=false)=>{
     if(typeof run.routeProgressCallback!=="function")return;
-    const now=performance.now(),stride=Math.max(1,Math.ceil(limit/20));
-    if(!force&&accepted.length<limit&&accepted.length-lastPublishedCount<stride&&now-lastPublishedAt<500)return;
+    const now=performance.now(),stride=Number.isFinite(limit)?Math.max(1,Math.ceil(limit/20)):50;
+    if(!force&&accepted.length-lastPublishedCount<stride&&now-lastPublishedAt<500)return;
+    const additions=accepted.slice(lastPublishedCount).map(p=>({nodes:p.nodeIndices.map(i=>ids[i]),edges:p.edgeIndices.map(i=>edgeRefs[i]),cost:p.cost}));
     lastPublishedCount=accepted.length;lastPublishedAt=now;
-    run.routeProgressCallback(accepted.map(p=>({nodes:p.nodeIndices.map(i=>ids[i]),edges:p.edgeIndices.map(i=>edgeRefs[i]),cost:p.cost})));
+    if(additions.length)run.routeProgressCallback({append:additions,total:accepted.length});
    };
    publishAccepted(true);
    const rebuildCandidateHeap=()=>{for(let i=(candidateHeap.length>>1)-1;i>=0;i--){let p=i;while(true){const l=p*2+1,r=l+1;let m=p;if(l<candidateHeap.length&&candidateHeap[l].cost<candidateHeap[m].cost)m=l;if(r<candidateHeap.length&&candidateHeap[r].cost<candidateHeap[m].cost)m=r;if(m===p)break;[candidateHeap[p],candidateHeap[m]]=[candidateHeap[m],candidateHeap[p]];p=m;}}};
@@ -2618,7 +2837,12 @@ ${err?.message||String(err)}`);
      const tasks=[];
      for(let spurIndex=spurStart;spurIndex<Math.min(previous.nodeIndices.length-1,spurStart+spurBatchSize);spurIndex++){
       const rootEdges=previous.edgeIndices.slice(0,spurIndex),rootNodes=previous.nodeIndices.slice(0,spurIndex+1),blockedEdges=[];
-      for(const path of accepted){let same=path.edgeIndices.length>spurIndex;for(let j=0;same&&j<spurIndex;j++)if(path.edgeIndices[j]!==rootEdges[j])same=false;if(same)blockedEdges.push(path.edgeIndices[spurIndex]);}
+      for(let acceptedIndex=0;acceptedIndex<accepted.length;acceptedIndex++){
+       const path=accepted[acceptedIndex];let same=path.edgeIndices.length>spurIndex;
+       for(let j=0;same&&j<spurIndex;j++)if(path.edgeIndices[j]!==rootEdges[j])same=false;
+       if(same)blockedEdges.push(path.edgeIndices[spurIndex]);
+       if((acceptedIndex&511)===511){if(run.routeCalcToken!==token||activeRun!==run)throw new DOMException("経路計算を中止しました。","AbortError");await new Promise(resolve=>setTimeout(resolve,0));}
+      }
       tasks.push({start:previous.nodeIndices[spurIndex],target,blockedEdges:[...new Set(blockedEdges)],blockedNodes:rootNodes.slice(0,-1),rootEdges,rootNodes,rootCost:rootEdges.reduce((sum,ei)=>sum+Number(edgeRefs[ei]?.weight||0),0)});
      }
      const spurResults=await runBatch(tasks);
@@ -2630,11 +2854,11 @@ ${err?.message||String(err)}`);
       if(pushCandidate({key,nodeIndices,edgeIndices,cost:task.rootCost+suffix.cost}))candidateKeys.add(key);
      }
     }
-    if(!candidateHeap.length)break;
+    if(!candidateHeap.length){run.routeEnumerationComplete=true;break;}
     const best=popCandidate();if(acceptedNodeCount+best.nodeIndices.length>routeNodeBudget){run.routeSearchSafetyLimitReached=true;break;}
     candidateKeys.delete(best.key);acceptedKeys.add(best.key);accepted.push(best);acceptedNodeCount+=best.nodeIndices.length;publishAccepted(accepted.length===limit);
    }
-   if(accepted.length<limit&&acceptedNodeCount>=routeNodeBudget)run.routeSearchSafetyLimitReached=true;
+   if(candidateHeap.length===0&&accepted.length<limit)run.routeEnumerationComplete=true;
    publishAccepted(true);
    return accepted.map(p=>({nodes:p.nodeIndices.map(i=>ids[i]),edges:p.edgeIndices.map(i=>edgeRefs[i]),cost:p.cost}));
   }finally{
@@ -2653,8 +2877,6 @@ ${err?.message||String(err)}`);
    if(blockedNodes.has(start)||blockedNodes.has(goal))return null;
    const dist=new Map([[start,0]]),parent=new Map(),settled=new Set(),heap=new MinHeap();heap.push([0,start]);
    let expanded=0,lastYield=performance.now();
-   const fallbackMemory=Math.max(1,Math.min(16,Number(navigator.deviceMemory)||4));
-   const fallbackExpansionBudget=Math.max(500000,Math.min(3000000,Math.round(fallbackMemory*450000)));
    while(heap.size){
     if(isCancelled())throw new DOMException("経路計算を中止しました。","AbortError");
     const item=heap.pop();if(!item)break;const [cost,node]=item;
@@ -2669,7 +2891,6 @@ ${err?.message||String(err)}`);
     }
     expanded++;
     if((expanded&127)===0&&performance.now()-lastYield>=3){await new Promise(resolve=>setTimeout(resolve,0));lastYield=performance.now();}
-    if(expanded>=fallbackExpansionBudget)throw new Error(`代替経路計算がこの端末の安全処理予算 ${fallbackExpansionBudget.toLocaleString()} ノードに達しました。Web Worker対応ブラウザで再試行するか、探索範囲を調整してください。`);
    }
    if(!Number.isFinite(dist.get(goal)))return null;
    const nodes=[goal],edges=[];let current=goal,guard=0;
@@ -2680,14 +2901,14 @@ ${err?.message||String(err)}`);
   // Stream edge identity into two compact hashes; never build a giant joined
   // path string (which used to duplicate memory for every long candidate).
   const pathKey=edges=>{let a=0x811c9dc5,b=0x9e3779b9;for(let i=0;i<edges.length;i++){const value=edgeKey(edges[i],i);for(let j=0;j<value.length;j++){const c=value.charCodeAt(j);a=Math.imul(a^c,0x01000193);b=Math.imul(b+c,0x85ebca6b);b^=b>>>13;}a=Math.imul(a^31,0x01000193);b=Math.imul(b+31,0x85ebca6b);}return `${edges.length}:${(a>>>0).toString(16)}:${(b>>>0).toString(16)}`;};
-  const first=await shortest(source,target,new Set(),new Set());if(!first)return [];
+  run.routeEnumerationComplete=false;
+  const first=await shortest(source,target,new Set(),new Set());if(!first){run.routeEnumerationComplete=true;return [];}
   const accepted=[first],acceptedKeys=new Set([pathKey(first.edges)]),candidateKeys=new Set(),candidates=[];
-  const deviceMemory=Math.max(1,Math.min(16,Number(navigator.deviceMemory)||4)),routeNodeBudget=routeSearchNodeBudget();let acceptedNodeCount=first.nodes.length;
+  const routeNodeBudget=routeSearchNodeBudget();let acceptedNodeCount=first.nodes.length;
   run.routeSearchNodeBudget=routeNodeBudget;run.routeSearchSafetyLimitReached=false;
-  const candidateMemoryBudget=Math.max(8,Math.min(64,deviceMemory*6))*1024*1024;
-  const candidateCap=Math.max(4,Math.min(900,limit*2,Math.floor(candidateMemoryBudget/Math.max(1024,first.nodes.length*48))));
+  const candidateCap=Infinity;
   let lastPublishedCount=0,lastPublishedAt=0;
-  const publishAccepted=(force=false)=>{if(typeof run.routeProgressCallback!=="function")return;const now=performance.now(),stride=Math.max(1,Math.ceil(limit/20));if(!force&&accepted.length<limit&&accepted.length-lastPublishedCount<stride&&now-lastPublishedAt<500)return;lastPublishedCount=accepted.length;lastPublishedAt=now;run.routeProgressCallback(accepted.slice());};
+  const publishAccepted=(force=false)=>{if(typeof run.routeProgressCallback!=="function")return;const now=performance.now(),stride=Number.isFinite(limit)?Math.max(1,Math.ceil(limit/20)):50;if(!force&&accepted.length-lastPublishedCount<stride&&now-lastPublishedAt<500)return;const additions=accepted.slice(lastPublishedCount);lastPublishedCount=accepted.length;lastPublishedAt=now;if(additions.length)run.routeProgressCallback({append:additions,total:accepted.length});};
   publishAccepted(true);
   const rebuildCandidateHeap=()=>{for(let i=(candidates.length>>1)-1;i>=0;i--){let p=i;while(true){const l=p*2+1,r=l+1;let m=p;if(l<candidates.length&&candidates[l].cost<candidates[m].cost)m=l;if(r<candidates.length&&candidates[r].cost<candidates[m].cost)m=r;if(m===p)break;[candidates[p],candidates[m]]=[candidates[m],candidates[p]];p=m;}}};
   const pushCandidate=c=>{if(candidates.length>=candidateCap){let worst=0;for(let i=1;i<candidates.length;i++)if(candidates[i].cost>candidates[worst].cost)worst=i;if(c.cost>=candidates[worst].cost)return false;candidateKeys.delete(candidates[worst].key);candidates[worst]=c;rebuildCandidateHeap();return true;}let i=candidates.length;candidates.push(c);while(i>0){const parentIndex=(i-1)>>1;if(candidates[parentIndex].cost<=c.cost)break;candidates[i]=candidates[parentIndex];i=parentIndex;}candidates[i]=c;return true;};
@@ -2697,16 +2918,21 @@ ${err?.message||String(err)}`);
    const previous=accepted[accepted.length-1];
    for(let spurIndex=0;spurIndex<previous.nodes.length-1;spurIndex++){
     const rootEdges=previous.edges.slice(0,spurIndex),rootNodes=previous.nodes.slice(0,spurIndex+1),blockedEdges=new Set();
-    for(const path of accepted){let same=path.edges.length>spurIndex;for(let j=0;same&&j<spurIndex;j++)if(path.edges[j]!==rootEdges[j])same=false;if(same)blockedEdges.add(path.edges[spurIndex]);}
+    for(let acceptedIndex=0;acceptedIndex<accepted.length;acceptedIndex++){
+     const path=accepted[acceptedIndex];let same=path.edges.length>spurIndex;
+     for(let j=0;same&&j<spurIndex;j++)if(path.edges[j]!==rootEdges[j])same=false;
+     if(same)blockedEdges.add(path.edges[spurIndex]);
+     if((acceptedIndex&511)===511){if(isCancelled())throw new DOMException("経路計算を中止しました。","AbortError");await new Promise(resolve=>setTimeout(resolve,0));}
+    }
     const blockedNodes=new Set(rootNodes.slice(0,-1)),suffix=await shortest(previous.nodes[spurIndex],target,blockedEdges,blockedNodes);if(!suffix)continue;
     const edges=rootEdges.concat(suffix.edges),nodes=rootNodes.concat(suffix.nodes.slice(1));if(new Set(nodes).size!==nodes.length)continue;
     const key=pathKey(edges);if(acceptedKeys.has(key)||candidateKeys.has(key))continue;
     if(pushCandidate({key,nodes,edges,cost:rootEdges.reduce((sum,e)=>sum+Number(e.weight||0),0)+suffix.cost}))candidateKeys.add(key);
    }
-   const next=popCandidate();if(!next)break;if(acceptedNodeCount+next.nodes.length>routeNodeBudget){run.routeSearchSafetyLimitReached=true;break;}
+   const next=popCandidate();if(!next){run.routeEnumerationComplete=true;break;}if(acceptedNodeCount+next.nodes.length>routeNodeBudget){run.routeSearchSafetyLimitReached=true;break;}
    candidateKeys.delete(next.key);acceptedKeys.add(next.key);accepted.push(next);acceptedNodeCount+=next.nodes.length;publishAccepted(accepted.length===limit);
   }
-  if(accepted.length<limit&&acceptedNodeCount>=routeNodeBudget)run.routeSearchSafetyLimitReached=true;
+  if(candidates.length===0&&accepted.length<limit)run.routeEnumerationComplete=true;
   publishAccepted(true);
   return accepted;
  }
@@ -2779,7 +3005,7 @@ ${err?.message||String(err)}`);
   const start=String($("startInput")?.value||"出発地").trim(),goal=String($("goalInput")?.value||"目的地").trim();
   return `${start.slice(0,24)} → ${goal.slice(0,24)} · ${rank}位`;
  }
- async function saveRoutesToLibrary(run,paths){
+ async function saveRoutesToLibrary(run,paths,options={}){
   if(!run||!Array.isArray(paths)||!paths.length)return;
   const db=await openRouteLibraryDb(),batch=[];
   const searchDurationMs=Math.max(0,Date.now()-(run.searchStartedAt||Date.now()));
@@ -2787,7 +3013,7 @@ ${err?.message||String(err)}`);
    const path=paths[i],nodePoints=path.nodes.map(id=>run.network.coords.get(id));
    if(nodePoints.length<2||nodePoints.some(p=>!Array.isArray(p)||!Number.isFinite(p[0])||!Number.isFinite(p[1])))continue;
    const full=[run.network.requestedStart,...nodePoints,run.network.requestedGoal];
-   const points=simplifyLibraryPoints(full),metrics=routeMetrics(run,path);
+   const points=full.map(p=>[Number(p[0]),Number(p[1])]),metrics=routeMetrics(run,path);
    const signature=routeSegmentKeys(path),pairKey=routePairKey(run.network.requestedStart,run.network.requestedGoal,run.network.mode||$("travelMode").value);
    const fingerprint=stableRouteHash(pairKey+"|"+signature.join("|")),id=fingerprint;
    const createdAt=run.searchStartedAt||Date.now(),now=Date.now();
@@ -2795,15 +3021,15 @@ ${err?.message||String(err)}`);
    for(let j=0;j<(path.edges||[]).length;j++){
     const e=path.edges[j],name=String(e.name||""),highway=String(e.highway||""),distance=Number(e.distance)||0,last=steps[steps.length-1];
     if(last&&last.name===name&&last.highway===highway){last.distance+=distance;last.to=j+1;}
-    else if(steps.length<700)steps.push({name,highway,distance,ferry:highway==="ferry",from:j,to:j+1});
+    else steps.push({name,highway,distance,ferry:highway==="ferry",from:j,to:j+1});
    }
-   batch.push({id,fingerprint,signature,pairKey,searchId:run.searchId||String(run.searchStartedAt||createdAt),name:getRouteLibraryName(run,i+1),createdAt,firstFoundAt:createdAt,lastFoundAt:now,searchDurationMs,lastSearchDurationMs:searchDurationMs,rank:i+1,fromLabel:String($("startInput").value||"出発地"),goalLabel:String($("goalInput").value||"目的地"),mode:run.network.mode||$("travelMode").value,optimize:run.network.weightMode||$("optimize").value,distance:metrics.distance,roadDistance:metrics.roadDistance,ferryDistance:metrics.ferryDistance,timeLow:metrics.low,timeHigh:metrics.high,points,steps,foundCount:1,sourceLabel:run.network.sourceFiles?.join(", ")||"オンライン道路データ"});
+   batch.push({id,fingerprint,signature,pairKey,searchId:run.searchId||String(run.searchStartedAt||createdAt),name:getRouteLibraryName(run,(Number(options.rankOffset)||0)+i+1),createdAt,firstFoundAt:createdAt,lastFoundAt:now,searchDurationMs,lastSearchDurationMs:searchDurationMs,rank:(Number(options.rankOffset)||0)+i+1,fromLabel:String($("startInput").value||"出発地"),goalLabel:String($("goalInput").value||"目的地"),mode:run.network.mode||$("travelMode").value,optimize:run.network.weightMode||$("optimize").value,distance:metrics.distance,roadDistance:metrics.roadDistance,ferryDistance:metrics.ferryDistance,timeLow:metrics.low,timeHigh:metrics.high,points,steps,foundCount:1,sourceLabel:run.network.sourceFiles?.join(", ")||"オンライン道路データ"});
   }
   if(!batch.length)return;
   // Match against existing records by endpoint pair and near-identical road shape.
   // This prevents a route re-discovered after a slightly different road snap from
   // filling the library with visually identical entries.
-  const existingRoutes=await readSavedRoutesForPair(batch[0].pairKey);let newCount=0;
+  const exhaustive=Boolean(run.unlimitedSearch),existingRoutes=exhaustive?[]:await readSavedRoutesForPair(batch[0].pairKey);let newCount=0;
   const edgeShape=signature=>({edges:(signature||[]).map(segmentId=>({segmentId:String(segmentId)}))});
   const updateExisting=(old,item)=>{
    const sameSearch=old.lastSavedSearchId===item.searchId;
@@ -2815,24 +3041,55 @@ ${err?.message||String(err)}`);
   const writes=[];
   for(const item of batch){
    let old=existingRoutes.find(r=>r.id===item.id);
-   if(!old)old=existingRoutes.find(r=>libraryPairMatches(r,item)&&Array.isArray(r.signature)&&routesAreNearDuplicate(edgeShape(item.signature),edgeShape(r.signature),.995));
+   // Exhaustive mode preserves every distinct path signature. Near-duplicate
+   // collapsing would silently remove valid alternatives from the saved list.
+   if(!old&&!exhaustive)old=existingRoutes.find(r=>libraryPairMatches(r,item)&&Array.isArray(r.signature)&&routesAreNearDuplicate(edgeShape(item.signature),edgeShape(r.signature),.995));
    if(old){updateExisting(old,item);writes.push(old);}
    else{item.lastSavedSearchId=item.searchId;existingRoutes.push(item);writes.push(item);newCount++;}
   }
   if(!db){
-   const other=routeLibraryMemory.filter(r=>r.pairKey!==batch[0].pairKey);routeLibraryMemory=[...other,...existingRoutes];
-   await renderRouteLibrary();
+   if(!run.routeLibraryMemoryWarned){run.routeLibraryMemoryWarned=true;status("⚠ ルートライブラリのIndexedDBを利用できないため、今回の保存はメモリ内のみです。ブラウザを閉じる前に保存機能・サイトデータ設定を確認してください。");}
+   for(const item of writes){const index=routeLibraryMemory.findIndex(r=>r.id===item.id);if(index>=0)routeLibraryMemory[index]=item;else routeLibraryMemory.unshift(item);}
+   if(!options.silent)await renderRouteLibrary();
    if(newCount&&!run.libraryXpAwarded){recordDailyRouteFinds(newCount);awardGameXp(Math.min(100,newCount*5));run.libraryXpAwarded=true;}
-   await unlockRouteAchievements(routeLibraryMemory.length);return;
+   await unlockRouteAchievements(routeLibraryMemory.length);return writes.length;
   }
   await new Promise((resolve,reject)=>{
    const tx=db.transaction("routes","readwrite"),store=tx.objectStore("routes");
    for(const item of writes)store.put(item);
    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("ルート保存に失敗しました"));tx.onabort=()=>reject(tx.error||new Error("ルート保存が中断されました"));
-  }).catch(err=>{console.warn("route library save",err);status("ルートは画面に表示しましたが、ライブラリ保存に失敗しました："+err.message);});
-  await renderRouteLibrary();
+  }).catch(err=>{console.warn("route library save",err);status("ルートは画面に表示しましたが、ライブラリ保存に失敗しました。容量やブラウザ設定を確認してください："+err.message);throw err;});
+  if(!options.silent)await renderRouteLibrary();
   if(newCount&&!run.libraryXpAwarded){recordDailyRouteFinds(newCount);awardGameXp(Math.min(100,newCount*5));run.libraryXpAwarded=true;}
   await unlockRouteAchievements(await countAllSavedRoutes());
+  return writes.length;
+ }
+ const routeLibrarySaveQueues=new WeakMap();
+ function queueRouteLibraryAutosave(run,paths){
+  if(!run||!Array.isArray(paths)||!paths.length)return;
+  let queue=routeLibrarySaveQueues.get(run);
+  if(!queue){queue={items:[],queued:new Set(),saved:new Set(),timer:0,busy:false};routeLibrarySaveQueues.set(run,queue);}
+  for(let i=0;i<paths.length;i++){
+   const path=paths[i],fp=routeFingerprint(path);if(queue.queued.has(fp)||queue.saved.has(fp))continue;
+   queue.queued.add(fp);queue.items.push({path,rank:i+1,fingerprint:fp});
+  }
+  const drain=async()=>{
+   if(queue.busy||!queue.items.length)return;queue.busy=true;
+   try{
+    while(queue.items.length){
+     const batch=queue.items.splice(0,24),rankOffset=(batch[0]?.rank||1)-1;
+     try{await saveRoutesToLibrary(run,batch.map(x=>x.path),{silent:true,rankOffset});for(const item of batch){queue.saved.add(item.fingerprint);queue.queued.delete(item.fingerprint);}}
+     catch(err){queue.items.unshift(...batch);status("ルートライブラリの保存待ち："+(err?.message||err));break;}
+     if(queue.items.length)await new Promise(resolve=>setTimeout(resolve,0));
+    }
+   }finally{
+    queue.busy=false;
+    if(!queue.items.length){await renderRouteLibrary().catch(()=>{});}
+    else if(!queue.timer)queue.timer=setTimeout(()=>{queue.timer=0;drain();},1200);
+   }
+  };
+  if(queue.items.length>=24&&!queue.busy)drain();
+  else if(!queue.timer)queue.timer=setTimeout(()=>{queue.timer=0;drain();},450);
  }
  async function readAllSavedRoutes(){
   const db=await openRouteLibraryDb();if(!db)return routeLibraryMemory.slice().sort((a,b)=>b.createdAt-a.createdAt);
@@ -2865,7 +3122,7 @@ ${err?.message||String(err)}`);
  }
  async function readSavedRoutesForPair(pairKey){
   const db=await openRouteLibraryDb();if(!db)return routeLibraryMemory.filter(r=>r.pairKey===pairKey);
-  return await new Promise((resolve,reject)=>{try{const tx=db.transaction("routes","readonly"),store=tx.objectStore("routes"),idx=store.index("pairKey"),req=idx.getAll(IDBKeyRange.only(pairKey),1500);req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error||new Error("同じ地点ペアのルートを読めません"));}catch(err){reject(err);}});
+  return await new Promise((resolve,reject)=>{try{const tx=db.transaction("routes","readonly"),store=tx.objectStore("routes"),idx=store.index("pairKey"),req=idx.getAll(IDBKeyRange.only(pairKey));req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error||new Error("同じ地点ペアのルートを読めません"));}catch(err){reject(err);}});
  }
  async function countAllSavedRoutes(){
   const db=await openRouteLibraryDb();if(!db)return routeLibraryMemory.length;
@@ -3065,18 +3322,21 @@ ${err?.message||String(err)}`);
   if(points.length<2||points.some(p=>!Array.isArray(p)||!Number.isFinite(p[0])||!Number.isFinite(p[1])))return;
   const colors=["#1685ff","#ff9f43","#27c7ad","#b58cff","#f06b9a","#91c94e","#e2c14f","#4fc3dc","#e17bff","#9aaeff"];
   const color=colors[index%colors.length],full=[run.network.requestedStart,...points,run.network.requestedGoal];displayedRoutePoints=full.map(p=>[Number(p[0]),Number(p[1])]);
-  const overviewAlreadyBuilt=run._overviewPathsRef===paths&&run._overviewLayerBuilt===true;
+  const drawAllOverview=!isUnlimitedRouteSearch()&&paths.length<=1000;
+  const overviewAlreadyBuilt=drawAllOverview&&run._overviewPathsRef===paths&&run._overviewLayerBuilt===true;
   if(overviewAlreadyBuilt){for(const layer of run._selectedRouteLayers||[])finalRouteLayer.removeLayer(layer);}
   else{
    finalRouteLayer.clearLayers();
-   const overviewColors=["#4ccbd7","#f0a34b","#9c8cff","#4fd0a0","#df83bd","#8caee8"];
-   const collected=collectUniqueRouteSegments(paths,run.network,index,overviewColors.length),buckets=collected.buckets,drawable=collected.segmentCount;
-   const overviewLayers=[];
-   for(let i=0;i<buckets.length;i++)if(buckets[i].length){
-    const layer=L.polyline(buckets[i],{pane:"finalRoutePane",renderer:routeOverviewRenderer,color:overviewColors[i],weight:2.25,opacity:.48,lineCap:"round",lineJoin:"round",smoothFactor:1.25,interactive:false});
-    finalRouteLayer.addLayer(layer);overviewLayers.push(layer);
-   }
-   run._overviewPathsRef=paths;run._overviewLayerBuilt=true;run._overviewLayers=overviewLayers;run._overviewSegmentCount=drawable;
+   if(drawAllOverview){
+    const overviewColors=["#4ccbd7","#f0a34b","#9c8cff","#4fd0a0","#df83bd","#8caee8"];
+    const collected=collectUniqueRouteSegments(paths,run.network,index,overviewColors.length),buckets=collected.buckets,drawable=collected.segmentCount;
+    const overviewLayers=[];
+    for(let i=0;i<buckets.length;i++)if(buckets[i].length){
+     const layer=L.polyline(buckets[i],{pane:"finalRoutePane",renderer:routeOverviewRenderer,color:overviewColors[i],weight:2.25,opacity:.48,lineCap:"round",lineJoin:"round",smoothFactor:1.25,interactive:false});
+     finalRouteLayer.addLayer(layer);overviewLayers.push(layer);
+    }
+    run._overviewPathsRef=paths;run._overviewLayerBuilt=true;run._overviewLayers=overviewLayers;run._overviewSegmentCount=drawable;
+   }else{run._overviewPathsRef=null;run._overviewLayerBuilt=false;run._overviewSegmentCount=0;}
   }
   // Selected route stays full-resolution and is the only animated/glowing line.
   const outline=L.polyline(full,{pane:"finalRoutePane",renderer:finalRouteRenderer,color:"#061321",weight:15,opacity:.98,lineCap:"round",lineJoin:"round",smoothFactor:.35,interactive:false,className:"neon-final-route-outline"});
@@ -3089,42 +3349,58 @@ ${err?.message||String(err)}`);
   $("routeBox").classList.add("show");
   try{showDirections(path.edges,run.network.coords,(Number(run.network.sourceSnap)||0)+(Number(run.network.targetSnap)||0));}catch(e){console.warn("route directions",e);}
   const summary=run.rankSummaryBase||"見つかった道路ルート";
-  $("routeMeta").textContent=`順位 ${index+1} 位を選択 · ${paths.length.toLocaleString()}本を地図に同時表示（共有区間を1回だけ描画・表示 ${(run._overviewSegmentCount||0).toLocaleString()}区間） · ${summary} · 距離 ${formatDistance(m.distance)} · 時間 ${formatDurationRange(m.low,m.high)}`;
-  for(const row of $("rankedRoutes").querySelectorAll(".ranked-route")){const selected=Number(row.dataset.rank)===index;row.setAttribute("aria-pressed",String(selected));row.classList.toggle("selected",selected);}
+  $("routeMeta").textContent=`順位 ${index+1} 位を選択 · ${drawAllOverview?`${paths.length.toLocaleString()}本を地図に表示`:`一覧 ${paths.length.toLocaleString()}件（地図には選択中ルートのみ表示）`} · ${summary} · 距離 ${formatDistance(m.distance)} · 時間 ${formatDurationRange(m.low,m.high)}`;
+  for(const row of $("routeListItems").querySelectorAll(".ranked-route")){const selected=Number(row.dataset.rank)===index;row.setAttribute("aria-pressed",String(selected));row.classList.toggle("selected",selected);}
   if(fitMap){const bounds=L.latLngBounds(full);map.fitBounds(bounds,{padding:[55,55],maxZoom:16});}
  }
- function renderRankedRoutes(run,paths,requested,label="取得済み道路網",suppressed=0,partial=false){
-  if(!paths?.length)return;
-  const list=$("rankedRoutes");list.replaceChildren();run.displayedPaths=paths;
-  const previous=Number.isInteger(run.selectedRouteIndex)?run.selectedRouteIndex:0,index=Math.min(previous,paths.length-1);
-  const visibleCount=Math.min(paths.length,Math.max(10,run.routeListVisibleCount||10));
-  for(let i=0;i<visibleCount;i++){
-   const path=paths[i],m=routeMetrics(run,path),row=document.createElement("button");row.type="button";row.className="ranked-route";row.dataset.rank=String(i);row.setAttribute("aria-pressed",String(i===index));row.title="クリックしてこのルートを地図に表示";
-   const badgeEl=document.createElement("span");badgeEl.className="rank";badgeEl.textContent=String(i+1);
+ function renderRouteListPage(run,appendOnly=false){
+  const paths=run?.displayedPaths||[],items=$("routeListItems"),more=$("routeListMore");if(!items||!more)return;
+  const visible=Math.min(paths.length,Math.max(50,run.routeListVisibleCount||50));
+  const first=appendOnly?Math.min(items.children.length,visible):0;
+  const active=Number.isInteger(run.selectedRouteIndex)?run.selectedRouteIndex:0;
+  const oldScrollTop=items.scrollTop;
+  const fragment=document.createDocumentFragment();
+  for(let i=first;i<visible;i++){
+   const path=paths[i],m=routeMetrics(run,path),row=document.createElement("button");row.type="button";row.className="ranked-route";row.dataset.rank=String(i);row.setAttribute("aria-pressed",String(i===active));row.title="選択して地図に表示";
+   const rank=document.createElement("span");rank.className="rank";rank.textContent=String(i+1);
    const detail=document.createElement("span");detail.className="detail";
    const timeRank=$("optimize").value==="time";
    const title=document.createElement("strong");title.textContent=timeRank?`${i+1}位 · ${formatDurationRange(m.low,m.high)}`:`${i+1}位 · ${formatDistance(m.distance)}`;
    const sub=document.createElement("span");sub.textContent=timeRank?`${formatDistance(m.distance)}${m.ferryDistance?" · フェリー "+formatDistance(m.ferryDistance):""}`:`${formatDurationRange(m.low,m.high)}${m.ferryDistance?" · フェリー "+formatDistance(m.ferryDistance):""}`;
    detail.append(title,document.createElement("br"),sub);
-   const tag=document.createElement("span");tag.className="tag";tag.textContent=i===0?"最上位":"表示する";
-   row.append(badgeEl,detail,tag);row.addEventListener("click",()=>showRankedRoute(run,i,true));list.append(row);
+   const tag=document.createElement("span");tag.className="tag";tag.textContent=i===active?"選択中":"地図に表示";
+   row.append(rank,detail,tag);row.addEventListener("click",()=>{showRankedRoute(run,i,true);$("routeListDialog").close();});fragment.append(row);
   }
-  if(paths.length>visibleCount){
-   const more=document.createElement("button");more.type="button";more.className="route-more-btn";more.textContent=`＋ さらに10本表示（${visibleCount.toLocaleString()} / ${paths.length.toLocaleString()}）`;
-   more.addEventListener("click",()=>{run.routeListVisibleCount=Math.min(paths.length,visibleCount+10);renderRankedRoutes(run,run.displayedPaths,run.routeGoalCount,label);});
-   list.append(more);
-  }
+  if(appendOnly)items.append(fragment);else items.replaceChildren(fragment);
+  items.scrollTop=oldScrollTop;
+  const count=paths.length.toLocaleString();
+  $("routeListOpen").textContent=`☷ ルート一覧（${count}件）`;
+  $("routeListInfo").textContent=`${count}件を確認 · ${$("optimize").value==="time"?"所要時間順":"距離順"} · 50件ずつ表示`;
+  $("routeListPageInfo").textContent=`${visible.toLocaleString()} / ${count} 件を表示`;
+  more.hidden=visible>=paths.length;more.textContent=`さらに50件表示（${visible.toLocaleString()} / ${count}）`;
+ }
+ function renderRankedRoutes(run,paths,requested,label="取得済み道路網",suppressed=0,partial=false){
+  if(!paths?.length)return;
+  run.displayedPaths=paths;
+  if(!Number.isFinite(run.routeListVisibleCount))run.routeListVisibleCount=50;
+  renderRouteListPage(run);
+  const previous=Number.isInteger(run.selectedRouteIndex)?run.selectedRouteIndex:0,index=Math.min(previous,paths.length-1);
   if(paths.length===1&&requested>1){
-   const hint=document.createElement("div");hint.className="route-calc-hint";
-   hint.textContent=partial?`1本を表示中 · Yen方式で別ルートを追加計算しています…`: (run.frontierIdle&&run.routeExpansionExhausted
-    ?`確認済み道路網で確認できた経路は1本です。候補の類似判定は設定した一致率 ${Math.round(routeDedupThreshold()*1000)/10}%以上で行います。道路データの範囲・接続数によって実際の候補数は変わります。`
+   const hint=partial?`1本を表示中 · 別ルートを継続計算しています…`: (run.frontierIdle&&run.routeExpansionExhausted
+    ?`確認済み道路網で確認できた経路は1本です。道路データの範囲・接続数によって候補数は変わります。`
     :`現在の道路範囲で確認できた候補は1本です。探索枝の先にある道路データを追加取得し、別ルートを引き続き探しています。`);
-   list.append(hint);
+   $("routeMeta").textContent=hint;
   }
-  run.routeGoalCount=requested;run.routeFoundCount=paths.length;run.routeGoalSatisfied=paths.length>=requested;
-  run.rankSummaryBase=`候補 ${paths.length.toLocaleString()} / ${routeSearchCountLabel(requested)}${partial?" · 追加計算中":""} · ${label}${paths.length<requested?` · 不足 ${requested-paths.length} 本${partial?"":"（道路網の追加取得・探索中）"}`:" · 指定数到達"}${suppressed?` · 類似候補 ${suppressed} 本を統合`:""} · 範囲拡張 ${(run.routeCorridorExpansionLevel||0)}段階 · ${$("optimize").value==="time"?"所要時間順":"距離順"} · ${run.lastRouteWorkerCount===0?"軽量計算":"Worker計算"}`;
-  $("routeBox").classList.add("show");showRankedRoute(run,index,false);
-  if(!partial)saveRoutesToLibrary(run,paths).catch(err=>console.warn("route library save",err));
+  run.routeGoalCount=requested;run.routeFoundCount=paths.length;run.routeGoalSatisfied=Number.isFinite(requested)?paths.length>=requested:(isUnlimitedRouteSearch()&&run.routeEnumerationComplete===true);
+  run.routeListVisibleCount=Math.max(50,run.routeListVisibleCount||50);
+  run.rankSummaryBase=`候補 ${paths.length.toLocaleString()} / ${routeSearchCountLabel(requested)}${partial?" · 追加計算中":""} · ${label}${Number.isFinite(requested)&&paths.length<requested?` · 不足 ${requested-paths.length} 本（道路網の追加取得・探索中）`:""}${suppressed?` · 類似候補 ${suppressed} 本を統合`:""} · 範囲拡張 ${(run.routeCorridorExpansionLevel||0)}段階 · ${$("optimize").value==="time"?"所要時間順":"距離順"} · ${run.lastRouteWorkerCount===0?"軽量計算":"Worker計算"}`;
+  $("routeBox").classList.add("show");
+  if(!partial||!Number.isInteger(run.selectedRouteIndex)||!paths[run.selectedRouteIndex])showRankedRoute(run,index,false);
+  else $("routeMeta").textContent=`${run.rankSummaryBase} · 選択中 ${run.selectedRouteIndex+1}位`;
+  // Persist newly discovered paths in small incremental batches. Exhaustive
+  // runs do not wait until completion, and each distinct path is saved once.
+  if(run.unlimitedSearch){queueRouteLibraryAutosave(run,paths);}
+  else if(!partial)queueRouteLibraryAutosave(run,paths);
  }
  function queueRouteRefresh(run,reason="道路データ更新",delay=700){
   if(!run||!run.firstRouteShown||activeRun!==run)return;
@@ -3138,6 +3414,16 @@ ${err?.message||String(err)}`);
  async function refreshRankedRoutes(run,reason="追加探索"){
   if(!run||!run.firstRouteShown||activeRun!==run)return;
   if(run.routeCalcBusy){run.routeCalcAgain=true;return;}
+  if(isUnlimitedRouteSearch()&&!run._exhaustiveSnapshotPaused){
+   run._wasPausedBeforeExhaustive=Boolean(run.userPaused);
+   run._pauseReasonBeforeExhaustive=run.pauseReason||null;
+   run._exhaustiveSnapshotPaused=true;
+   run.exhaustiveSnapshotGraphVersion=run.graphVersion||0;
+   run.userPaused=true;run.pauseReason="infinite-route-enumeration";run.userPauseAt=Date.now();running=false;
+   if(run.timer){clearTimeout(run.timer);run.timer=null;}
+   updateTransport();
+   status("♾️ 無限探索：現在までに探索・取得した道路網を基準に全単純経路を列挙します。ブラウザまたはデバイスがフリーズする可能性があります。新しい道路データの取得が完了した場合は、その道路網でも再列挙します。");
+  }
   run.routeCalcBusy=true;
   try{
    do{
@@ -3147,17 +3433,20 @@ ${err?.message||String(err)}`);
     const list=$("rankedRoutes");if(!run.displayedPaths?.length){list.replaceChildren();const hint=document.createElement("div");hint.className="route-calc-hint";hint.textContent=`取得済み道路グラフから ${routeSearchCountLabel(limit)} の異なるルートを計算しています…`;list.append(hint);}
     $("routeMeta").textContent=`${routeSearchCountLabel(limit)} を計算中… ${run.displayedPaths?.length?"前回の候補を保持しています。":"最初の候補一覧を作成しています。"}`;
     let rawPaths,paths,workerError=null,progressTimer=0,latestPartial=null,lastProgressCount=0;
-    const rawLimit=Math.min(10000,Math.max(limit,Math.min(10000,limit*3)));
+    const rawLimit=limit===Infinity?Infinity:Math.min(Number.MAX_SAFE_INTEGER,Math.max(limit,limit*3));
     const paintPartial=()=>{
      progressTimer=0;const partialRaw=latestPartial;latestPartial=null;
      if(activeRun!==run||run.routeCalcToken!==token||version!==(run.graphVersion||0)||!Array.isArray(partialRaw)||!partialRaw.length)return;
-     const partialCollapse=$("collapseSimilarRoutes")?.checked!==false?collapseSimilarRoutes(partialRaw,routeDedupThreshold()):{paths:partialRaw,removed:0};
+     const partialCollapse=!isUnlimitedRouteSearch()&&$("collapseSimilarRoutes")?.checked!==false?collapseSimilarRoutes(partialRaw,routeDedupThreshold()):{paths:partialRaw,removed:0};
      if(partialCollapse.paths.length)renderRankedRoutes(run,partialCollapse.paths,limit,"取得済み道路ネットワーク内",partialCollapse.removed,true);
-     $("routeMeta").textContent=`別ルートを逐次計算中 · ${partialCollapse.paths.length}/${limit} 本を確認 · 基本のYen K-shortestアルゴリズムを継続しています。`;
+     $("routeMeta").textContent=isUnlimitedRouteSearch()?`無限列挙中 · ${partialCollapse.paths.length.toLocaleString()}本を確認 · 探索済み道路網の全単純経路を列挙しています。`:`別ルートを逐次計算中 · ${partialCollapse.paths.length}/${limit} 本を確認 · 基本のYen K-shortestアルゴリズムを継続しています。`;
     };
-    const routeProgressCallback=partialRaw=>{
-     if(activeRun!==run||run.routeCalcToken!==token||version!==(run.graphVersion||0)||!Array.isArray(partialRaw)||!partialRaw.length)return;
-     if(partialRaw.length===lastProgressCount)return;lastProgressCount=partialRaw.length;latestPartial=partialRaw;
+    const streamedRawPaths=[];
+    const routeProgressCallback=update=>{
+     if(activeRun!==run||run.routeCalcToken!==token||version!==(run.graphVersion||0)||!update)return;
+     if(Array.isArray(update)){streamedRawPaths.splice(0,streamedRawPaths.length,...update);}
+     else if(Array.isArray(update.append)){streamedRawPaths.push(...update.append);}
+     if(streamedRawPaths.length===lastProgressCount)return;lastProgressCount=streamedRawPaths.length;latestPartial=streamedRawPaths;
      if(!progressTimer)progressTimer=setTimeout(paintPartial,150);
     };
     run.routeProgressCallback=routeProgressCallback;
@@ -3166,17 +3455,14 @@ ${err?.message||String(err)}`);
      if(err?.name==="AbortError")throw err;
      workerError=err;
      console.warn("NEON NAV Worker K-shortest failed",err);
-     const graphNodes=Number(run.network.roadNodes)||0,graphEdges=Number(run.network.edgeCount)||0;
-     if(graphNodes>120000||graphEdges>240000){
-      throw new Error(`複数ルート計算Workerが停止しました（${err?.message||err}）。大規模グラフ上でメインスレッドへ切り替えるとブラウザ全体が固まるため、安全のため切り替えませんでした。ルート数を減らすか「Windows優先」を選び、地域PBFを範囲ごとに分けてください。`);
-     }
-     console.warn("NEON NAV small-graph main-thread fallback",err);
+     console.warn("NEON NAV main-thread fallback",err);
+     streamedRawPaths.length=0;lastProgressCount=0;latestPartial=null;
      rawPaths=await computeYenKShortestFallback(run,rawLimit,token);
      run.lastRouteWorkerCount=0;
     }finally{if(progressTimer)clearTimeout(progressTimer);progressTimer=0;latestPartial=null;if(run.routeProgressCallback===routeProgressCallback)run.routeProgressCallback=null;}
     if(activeRun!==run)return;
     if(version!==(run.graphVersion||0)){run.routeCalcAgain=true;continue;}
-    const collapse=$("collapseSimilarRoutes")?.checked!==false?collapseSimilarRoutes(rawPaths,routeDedupThreshold()):{paths:rawPaths,removed:0};paths=collapse.paths;
+    const collapse=!isUnlimitedRouteSearch()&&$("collapseSimilarRoutes")?.checked!==false?collapseSimilarRoutes(rawPaths,routeDedupThreshold()):{paths:rawPaths,removed:0};paths=collapse.paths;
     run.lastSimilaritySuppressed=collapse.removed;run.lastRawRouteCount=rawPaths.length;
     if(paths.length){
      renderRankedRoutes(run,paths,limit,"取得済み道路ネットワーク内",collapse.removed);
@@ -3197,14 +3483,17 @@ ${err?.message||String(err)}`);
      const note=isUnlimitedRouteSearch()?"制限なし探索の端末安全上限":"検索件数または端末の処理安全上限";
      status(`⚠ ${paths.length.toLocaleString()}本を表示しました。${note}に達したため、ブラウザ保護のため今回の探索を止めました。地域を分割するか、ルート数を少なくすると候補を増やせます。`);
      $("routeMeta").textContent+=` · 安全停止（${Math.round((run.routeSearchNodeBudget||0)).toLocaleString()} ノード相当）`;
-    }else if(paths.length<limit&&run.frontierIdle&&!run.userPaused){
+    }else if(!isUnlimitedRouteSearch()&&paths.length<limit&&run.frontierIdle&&!run.userPaused){
      const expanded=expandRouteCorridorForAlternatives(run,limit,paths.length);
      if(expanded)return;
     }
-    if(paths.length<limit&&run.frontierIdle&&run.routeExpansionExhausted){
+    if(isUnlimitedRouteSearch()&&run.routeEnumerationComplete){
+     status(`✅ 完了：現在の探索済み道路網にある単純経路をすべて列挙しました。合計 ${paths.length.toLocaleString()} 本です。新しい道路データを追加取得すると、再探索できます。`);
+     $("routeMeta").textContent=`探索済み道路網の全経路を列挙完了 · ${paths.length.toLocaleString()}件 · 新しい道路データは含まれていません。`;
+    }else if(Number.isFinite(limit)&&paths.length<limit&&run.frontierIdle&&run.routeExpansionExhausted){
      status(`ルート数：${paths.length}/${limit} 本。取得済みネットワークの境界を追加調査しましたが、新しい接続候補が見つかりません。道路データに存在する異なる経路数が指定数より少ない可能性があります。`);
     }
-    if(workerError&&paths.length)status(`Workerを利用できなかったため、軽量フォールバックで ${paths.length}/${limit} 本を計算しました。`);
+    if(workerError&&paths.length)status(`Workerを利用できなかったため、軽量フォールバックで ${paths.length.toLocaleString()} 本を計算しました（目標：${routeSearchCountLabel(limit)}）。`);
    }while(run.routeCalcAgain&&activeRun===run);
   }catch(err){
    if(err?.name!=="AbortError"&&activeRun===run){
@@ -3215,7 +3504,7 @@ ${err?.message||String(err)}`);
    }
   }finally{
    run.routeCalcBusy=false;
-   if(run.routeCalcAgain&&activeRun===run){run.routeCalcAgain=false;queueRouteRefresh(run,"計算待ちの更新",100);}
+   if(run.routeCalcAgain&&activeRun===run){run.routeCalcAgain=false;if(!isUnlimitedRouteSearch()||!run.routeEnumerationComplete)queueRouteRefresh(run,"計算待ちの更新",100);}
   }
  }
 
@@ -3409,7 +3698,7 @@ ${err?.message||String(err)}`);
     firstRouteShown:false,firstRoutePending:false,firstRoutePath:null,continuing:false,moreRequested:false,moreStepsUsed:0,moreBudget:0,
     waitingForRegions:false,frontierIdle:false,autoRecoveries:0,lastTickAt:Date.now(),lastGraphMutationAt:0,
     graphVersion:0,routeCalcToken:0,routeCalcBusy:false,routeCalcAgain:false,routeCalcReject:null,routeCalcAbort:null,routeWorkers:new Set(),displayedPaths:[],watchdogTimer:null,
-    routeGoalCount:requestedRouteCount(),routeFoundCount:0,routeGoalSatisfied:false,routeListVisibleCount:10,routeCorridorExpansionLevel:0,routeExpansionExhausted:false,routeRefreshTimer:null,lastRankedGraphVersion:-1,lastRankedLimit:-1,routeRefreshReason:null};
+    unlimitedSearch:isUnlimitedRouteSearch(),routeGoalCount:requestedRouteCount(),routeFoundCount:0,routeGoalSatisfied:false,routeListVisibleCount:50,routeCorridorExpansionLevel:0,routeExpansionExhausted:false,routeRefreshTimer:null,lastRankedGraphVersion:-1,lastRankedLimit:-1,routeRefreshReason:null};
   pendingRouteSearchStartedAt=0;activeRun=run;running=true;updateTransport();startRunWatchdog(run);
   badge("SEARCHING · BIDIRECTIONAL BRANCH GROWTH");
   status(`${network.longRoute?"長距離候補ルート":"道路データ"} ${network.ways.toLocaleString()} 区間 / ノード ${network.roadNodes.toLocaleString()} 個 · フェリー航路 ${network.ferryWays||0} way · EDGE単位の双方向Dijkstra · 先回り取得キューで探索します…`);
@@ -3436,7 +3725,9 @@ ${err?.message||String(err)}`);
   const r=activeRun;if(!r||!r.firstRouteShown||r.finished||!r.userPaused)return;
   let requested;try{requested=requestedRouteCount();}catch(err){status(err.message);$("routeLimit").focus();return;}
   r.moreRequested=true;r.routeGoalCount=requested;r.routeCalcDirty=true;
-  refreshRankedRoutes(r,"手動の追加ルート計算").catch(()=>{});
+  if(isUnlimitedRouteSearch()){
+   r._exhaustiveSnapshotPaused=false;r.routeEnumerationComplete=false;
+  }else refreshRankedRoutes(r,"手動の追加ルート計算").catch(()=>{});
   r.userPaused=false;r.pauseReason=null;r.waitingForRegions=false;r.frontierIdle=false;r.continuing=true;r.moreStepsUsed=0;r.moreBudget=Infinity;
   running=true;updateTransport();badge("EXPANDING ROAD FRONTIER · K SHORTEST");
   status(`追加処理を開始しました。目標 ${requested} 本に向けて、探索再開と複数ルート再計算を行います。`);
@@ -3455,11 +3746,29 @@ ${err?.message||String(err)}`);
  $("drawSlots")?.addEventListener("change",updateDrawPointLimit);
  updateDrawPointLimit();
  const onRouteLimitChange=()=>{try{const count=requestedRouteCount(),label=routeSearchCountLabel(count),r=activeRun;if(r?.firstRouteShown){r.routeGoalCount=count;if(count>(r.routeFoundCount||0))r.routeExpansionExhausted=false;queueRouteRefresh(r,"表示ルート数の変更",180);status(`探索目標を ${label} に変更しました。取得済み道路網を再計算し、不足時は追加範囲も探索します。`);}else status(`検索するルート数を ${label} に設定しました。初回ルート接続後に計算します。`);}catch(e){status(e.message);$("routeLimit").focus();}};
- const syncRouteLimitMode=()=>{const unlimited=isUnlimitedRouteSearch();$("routeLimit").disabled=unlimited;$("addRoutes").disabled=unlimited;if(unlimited){const cap=routeSearchSafetyCap();status(`制限なし探索を選択しました。端末の安全上限は約 ${cap.toLocaleString()} 本です。`);}onRouteLimitChange();};
+ const syncRouteLimitMode=()=>{
+  const unlimited=isUnlimitedRouteSearch(),r=activeRun;
+  $("routeLimit").disabled=unlimited;$("addRoutes").disabled=unlimited;
+  if($("collapseSimilarRoutes"))$("collapseSimilarRoutes").disabled=unlimited;
+  if($("routeDedupThreshold"))$("routeDedupThreshold").disabled=unlimited;
+  if(r?.routeCalcBusy){r.routeCalcAgain=true;r.routeCalcToken++;try{r.routeCalcAbort?.();}catch(e){console.warn("route mode switch abort",e);}}
+  if(!unlimited&&r?._exhaustiveSnapshotPaused){
+   r._exhaustiveSnapshotPaused=false;
+   const wasPaused=Boolean(r._wasPausedBeforeExhaustive);
+   r.userPaused=wasPaused;r.pauseReason=wasPaused?(r._pauseReasonBeforeExhaustive||"pause-button"):null;
+   if(!wasPaused&&!r.finished){running=true;r.continuing=true;r.frontierIdle=false;kickRun(r,true);}
+  }
+  onRouteLimitChange();
+  if(unlimited)status("⚠ 無限探索を有効にしました。探索済み道路網の全単純経路を列挙します。ブラウザまたはデバイスがフリーズする可能性があります。循環して同じ交差点を繰り返す経路は数学的に無限個になるため、同じ交差点を繰り返さない経路を対象にします。");
+ };
  $("routeLimit").addEventListener("change",onRouteLimitChange);
  $("routeUnlimited")?.addEventListener("change",syncRouteLimitMode);
  $("routeDedupThreshold")?.addEventListener("change",()=>{if(activeRun?.firstRouteShown)queueRouteRefresh(activeRun,"重複判定の変更",120);});
- $("addRoutes").onclick=()=>{try{if(isUnlimitedRouteSearch())return;const current=requestedRouteCount(),next=Math.min(10000,current+10);if(next===current){status("数値指定の上限は10,000本です。より多くの候補を探す場合は「探索制限なし」を選んでください。");return;}$("routeLimit").value=String(next);onRouteLimitChange();}catch(e){status(e.message);}};
+ $("addRoutes").onclick=()=>{try{if(isUnlimitedRouteSearch())return;const current=requestedRouteCount(),next=Math.min(Number.MAX_SAFE_INTEGER,current+50);$("routeLimit").value=String(next);onRouteLimitChange();}catch(e){status(e.message);}};
+ $("routeListOpen").addEventListener("click",()=>{if(!activeRun?.displayedPaths?.length){status("ルート候補はまだありません。先にルート検索を開始してください。");return;}renderRouteListPage(activeRun);$("routeListDialog").showModal();});
+ $("routeListClose").addEventListener("click",()=>$("routeListDialog").close());
+ $("routeListMore").addEventListener("click",()=>{const run=activeRun;if(!run)return;run.routeListVisibleCount=(run.routeListVisibleCount||50)+50;renderRouteListPage(run,true);});
+ $("routeListDialog").addEventListener("click",event=>{if(event.target===$("routeListDialog"))$("routeListDialog").close();});
  $("maxPerformance").onchange=()=>{
   if($("maxPerformance").checked)$("windowsFriendly").checked=false;
   updateResourceStatus();roadCanvas.resize();roadCanvas.refreshVisible(true);roadCanvas.schedule();rescheduleActiveRun();
@@ -3597,7 +3906,7 @@ ${err?.message||String(err)}`);
   assert(Math.abs(settledRes.best-8)<1e-8,"late shortcut updates a previously settled node and improves the route");
   return {passed,total};
  }
- $("selfTest").onclick=async()=>{try{const result=runSelfTests(),ksp=await runKShortestSelfTest();badge("SELF TEST PASSED · v65");status(`✅ 内部自己診断 合格：${result.passed}/${result.total} 基本項目 + K-shortest ${ksp.passed}項目（${ksp.engine} / 30本超ルート計算テスト合格）。双方向Dijkstra・一方通行・追加道路・25本超の経路列挙・重複排除を検査しました。`);}catch(e){badge("SELF TEST FAILED");status("❌ 内部自己診断失敗："+e.message);console.error("NEON NAV self test",e);}};
+ $("selfTest").onclick=async()=>{try{const result=runSelfTests(),ksp=await runKShortestSelfTest();badge("SELF TEST PASSED · v67");status(`✅ 内部自己診断 合格：${result.passed}/${result.total} 基本項目 + K-shortest ${ksp.passed}項目（${ksp.engine} / 30本の通常列挙・全件列挙完了テスト合格）。双方向Dijkstra・一方通行・追加道路・25本超の経路列挙・重複排除を検査しました。`);}catch(e){badge("SELF TEST FAILED");status("❌ 内部自己診断失敗："+e.message);console.error("NEON NAV self test",e);}};
  async function runKShortestSelfTest(){
   const edge=(from,to,weight,id)=>({from,to,weight,distance:weight,speed:1,speedLow:1,speedHigh:1,highway:"residential",name:"test",edgeId:id,segmentId:id});
   const previous=activeRun;let total=0,engines=[];
@@ -3609,6 +3918,7 @@ ${err?.message||String(err)}`);
    const costs=paths.map(p=>p.cost);if(costs.some((v,i)=>Math.abs(v-expectedCosts[i])>1e-8))throw new Error(`K-shortest costs expected ${expectedCosts}, got ${costs}`);
    const keys=paths.map(p=>(p.edges||[]).map(e=>e.edgeId||e.segmentId).join("|"));if(new Set(keys).size!==paths.length)throw new Error("K-shortest routes contain duplicates");
    for(const p of paths){if(p.nodes[0]!==source||p.nodes[p.nodes.length-1]!==target)throw new Error("K-shortest route endpoints are invalid");if(new Set(p.nodes).size!==p.nodes.length)throw new Error("K-shortest route contains a loop");}
+   if(limit===Infinity&&!run.routeEnumerationComplete)throw new Error("Exhaustive route enumeration did not report completion");
    if(run.routeWorkers.size)throw new Error("K-shortest Worker cleanup failed");
    total+=3+paths.length;engines.push(engine);return costs;
   };
@@ -3636,17 +3946,18 @@ ${err?.message||String(err)}`);
    const manyRoutes=new Map([[0,[]],[99,[]]]);
    for(let i=1;i<=30;i++){manyRoutes.get(0).push(edge(0,i,i,`many-a${i}`));manyRoutes.set(i,[edge(i,99,i,`many-b${i}`)]);}
    const manyCosts=await check(manyRoutes,0,99,30,Array.from({length:30},(_,i)=>2*(i+1)),75);
-   return {passed:total+3,engine:engines.every(e=>e==="Worker")?"Worker":engines.join("/"),costs:parallelCosts,sharedCosts,singleCosts,reverseCosts,manyCosts};
+   const exhaustiveCosts=await check(manyRoutes,0,99,Infinity,Array.from({length:30},(_,i)=>2*(i+1)),76);
+   return {passed:total+4,engine:engines.every(e=>e==="Worker")?"Worker":engines.join("/"),costs:parallelCosts,sharedCosts,singleCosts,reverseCosts,manyCosts,exhaustiveCosts};
   }finally{activeRun=previous;}
  }
 
- window.NEON_NAV_DIAGNOSTICS={version:"v65",makeLocalPbfCorridor,pbfCorridorPathKey,pbfCorridorContainsPoint,pbfCorridorCovers,readRouteLibraryPage,collapseSimilarRoutes,routeOverlapRatio,routeLengthSimilarity,routesAreNearDuplicate,routeSegmentKeys,routeOverviewSegmentKey,collectUniqueRouteSegments,routePairKey,libraryPairMatches,simplifyLibraryPoints,unlockRouteAchievements,ROUTE_ACHIEVEMENTS,openRouteLibraryDb,readAllSavedRoutes,renderRouteLibrary,readMapViews,renderMapViews,saveCurrentMapView,openMapView,runSelfTests,runKShortestSelfTest,buildRoadGraph,makeBidirectionalSearch,reconstruct,regionsNearPoint,gridRegionAtPoint,pointInRegion,getGeofabrikCatalog,regionFileMatches,regionOverlapsRouteCorridor,pointWithinRouteBBox,expandRouteCorridorForAlternatives,refreshCacheInfo,listCachedPbf,clearCachedPbf,readCachedRoadGraph,writeCachedRoadGraph,requestedRouteCount,routeSearchSafetyCap,routeSearchNodeBudget,fetchOverpassTile,fetchRoadTileSource,requestRoadJson,requestOverpassJson,classifyOverpassBody,extractRoadElements,hydrateFerryRelations,parseOsmDurationSeconds,getSelectedLocalPbfFiles,localFileLabel};
+ window.NEON_NAV_DIAGNOSTICS={version:"v67",makeLocalPbfCorridor,pbfCorridorPathKey,pbfCorridorContainsPoint,pbfCorridorCovers,readRouteLibraryPage,collapseSimilarRoutes,routeOverlapRatio,routeLengthSimilarity,routesAreNearDuplicate,routeSegmentKeys,routeOverviewSegmentKey,collectUniqueRouteSegments,routePairKey,libraryPairMatches,simplifyLibraryPoints,unlockRouteAchievements,ROUTE_ACHIEVEMENTS,openRouteLibraryDb,readAllSavedRoutes,renderRouteLibrary,readMapViews,renderMapViews,saveCurrentMapView,openMapView,runSelfTests,runKShortestSelfTest,buildRoadGraph,makeBidirectionalSearch,reconstruct,regionsNearPoint,gridRegionAtPoint,pointInRegion,getGeofabrikCatalog,regionFileMatches,regionOverlapsRouteCorridor,pointWithinRouteBBox,expandRouteCorridorForAlternatives,refreshCacheInfo,listCachedPbf,clearCachedPbf,readCachedRoadGraph,writeCachedRoadGraph,requestedRouteCount,routeSearchSafetyCap,routeSearchNodeBudget,fetchOverpassTile,fetchRoadTileSource,requestRoadJson,requestOverpassJson,classifyOverpassBody,extractRoadElements,hydrateFerryRelations,parseOsmDurationSeconds,getSelectedLocalPbfFiles,localFileLabel};
 
  setPickMode("start");restoreSharedRoute();setTimeout(()=>restoreLocalPbfFilesOnStartup().catch(()=>{}),220);let resizeQueued=false;const resize=()=>{if(resizeQueued)return;resizeQueued=true;requestAnimationFrame(()=>{resizeQueued=false;map.invalidateSize({pan:false,debounceMoveend:true});});};window.addEventListener("resize",resize,{passive:true});window.addEventListener("pageshow",resize);document.addEventListener("visibilitychange",()=>{if(!document.hidden)resize();});if(window.ResizeObserver){const ro=new ResizeObserver(resize);ro.observe($("map"));}requestAnimationFrame(()=>requestAnimationFrame(resize));setTimeout(resize,150);setTimeout(resize,650);
 })().catch(e=>{document.getElementById("mapFailure").hidden=false;document.getElementById("mapFailureText").textContent=e.message;document.getElementById("mapBadge").textContent="APP INIT ERROR";document.getElementById("status").textContent="起動エラー："+e.stack;});
 </script>
 
-<script id="neon-v65-ui-init">
+<script id="neon-v67-ui-init">
 (()=>{
  const body=document.body,button=document.getElementById('uiDetailsToggle');
  if(button){
@@ -3658,6 +3969,6 @@ ${err?.message||String(err)}`);
 })();
 </script>
 
-<!-- NEON NAV v65: all-route canvas overview, selected-route glow, adaptive/unlimited K-shortest with memory guard, persistent road-graph cache. -->
+<!-- NEON NAV v67: exhaustive simple-route enumeration, paged route dialog, retried map tiles. -->
 </body>
 </html>

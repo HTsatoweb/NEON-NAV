@@ -1,7 +1,7 @@
 {
-  "name": "NEON NAV v62",
+  "name": "NEON NAV v67",
   "short_name": "NEON NAV",
-  "description": "NEON NAV v59: all-route map overview, glowing route selection, adjustable deduplication, safe high-count search and persistent road-graph cache",
+  "description": "NEON NAV v67: progressive map rendering, reliable tile retries, exhaustive route search, autosave and system settings",
   "lang": "ja",
   "start_url": "./index.html",
   "scope": "./",

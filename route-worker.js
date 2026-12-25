@@ -1,4 +1,4 @@
-/* NEON NAV v65 — same-origin K-shortest route worker. */
+/* NEON NAV v66 — same-origin K-shortest route worker. */
  let offsets=null,to=null,weights=null,nodeCount=0,sliceMs=3,yieldMs=10;
  class Heap{constructor(){this.a=[];this.pos=new Int32Array(nodeCount);this.pos.fill(-1);}push(d,n){const a=this.a,old=this.pos[n];if(old>=0){if(a[old][0]<=d)return;let i=old;a[i][0]=d;while(i>0){const p=(i-1)>>1;if(a[p][0]<=d)break;a[i]=a[p];this.pos[a[i][1]]=i;i=p;}a[i]=[d,n];this.pos[n]=i;return;}let i=a.length;a.push([d,n]);while(i>0){const p=(i-1)>>1;if(a[p][0]<=d)break;a[i]=a[p];this.pos[a[i][1]]=i;i=p;}a[i]=[d,n];this.pos[n]=i;}pop(){const a=this.a;if(!a.length)return null;const root=a[0],last=a.pop();this.pos[root[1]]=-1;if(a.length){let i=0;while(true){const l=i*2+1,r=l+1;let m=i;if(l<a.length&&a[l][0]<last[0])m=l;if(r<a.length&&a[r][0]<(m===i?last[0]:a[l][0]))m=r;if(m===i)break;a[i]=a[m];this.pos[a[i][1]]=i;i=m;}a[i]=last;this.pos[last[1]]=i;}return root;}get size(){return this.a.length;}}
  async function solve(q){
@@ -25,4 +25,4 @@
   if(cur!==start)return null;nodeIndices.reverse();edgeIndices.reverse();
   return {nodeIndices,edgeIndices,cost:dist[target]};
  }
- self.onmessage=async e=>{const q=e.data||{};try{if(q.type==='init'){offsets=q.offsets;to=q.to;weights=q.weights;nodeCount=offsets.length-1;sliceMs=Math.max(2,Number(q.sliceMs)||3);yieldMs=Math.max(0,Number(q.yieldMs)||10);self.postMessage({type:'ready',version:65});}else if(q.type==='solve'){const result=await solve(q);self.postMessage({type:'result',taskId:q.taskId,result});}}catch(err){self.postMessage({type:'result',taskId:q.taskId,error:String(err&&err.message||err)});}};
+ self.onmessage=async e=>{const q=e.data||{};try{if(q.type==='init'){offsets=q.offsets;to=q.to;weights=q.weights;nodeCount=offsets.length-1;sliceMs=Math.max(2,Number(q.sliceMs)||3);yieldMs=Math.max(0,Number(q.yieldMs)||10);self.postMessage({type:'ready',version:66});}else if(q.type==='solve'){const result=await solve(q);self.postMessage({type:'result',taskId:q.taskId,result});}}catch(err){self.postMessage({type:'result',taskId:q.taskId,error:String(err&&err.message||err)});}};
